@@ -66,6 +66,16 @@ enum StaffRenderer {
 
         context.fill(Path(CGRect(origin: .zero, size: size)), with: .color(Color(red: 0.99, green: 0.98, blue: 0.95)))
 
+        // Faint helper lines: two ledger-line positions below and above the staff.
+        for step in [26, 28, 40, 42] {
+            let y = layout.y(Double(step))
+            var line = Path()
+            line.move(to: CGPoint(x: layout.left, y: y))
+            line.addLine(to: CGPoint(x: layout.right, y: y))
+            context.stroke(line, with: .color(ink.opacity(0.13)),
+                           style: StrokeStyle(lineWidth: max(1, sp * 0.06), dash: [sp * 0.5, sp * 0.35]))
+        }
+
         // Staff lines.
         for step in stride(from: 30, through: 38, by: 2) {
             let y = layout.y(Double(step))
