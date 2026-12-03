@@ -41,10 +41,15 @@ final class AppModel: ObservableObject {
     private let listener = PitchListener()
     private let tone = TonePlayer()
     private var started = false
+    private var awake: NSObjectProtocol?
 
     func start() async {
         guard !started else { return }
         started = true
+        // Keep the display on while the app runs: you play, you do not touch the Mac.
+        awake = ProcessInfo.processInfo.beginActivity(
+            options: [.idleDisplaySleepDisabled, .userInitiated],
+            reason: "Showing the notes you play")
         let granted: Bool
         switch AVCaptureDevice.authorizationStatus(for: .audio) {
         case .authorized: granted = true
