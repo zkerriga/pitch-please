@@ -1,0 +1,620 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Device preview</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --page: #e7e7ea;
+        --fg: #1a1a1a;
+        --muted: #6b6b70;
+        --panel: #d4d4d9;
+        --accent: #007aff;
+        --bar: #c9c9cf;
+        --bar-fg: #55555a;
+        --guide: #ff2d55;
+        font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+        font-size: 13px;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --page: #161618;
+          --fg: #ececef;
+          --muted: #8e8e93;
+          --panel: #2c2c2e;
+          --accent: #0a84ff;
+          --bar: #3a3a3c;
+          --bar-fg: #a1a1a6;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        background: var(--page);
+        color: var(--fg);
+      }
+
+      /* Toolbar */
+
+      .toolbar {
+        position: sticky;
+        top: 0;
+        z-index: 10;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px 16px;
+        padding: 8px 16px;
+        background: var(--page);
+        border-bottom: 1px solid var(--panel);
+      }
+      .field {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .field > span {
+        color: var(--muted);
+      }
+      select,
+      button {
+        font: inherit;
+        color: inherit;
+      }
+      select {
+        padding: 3px 6px;
+        border: 1px solid var(--panel);
+        border-radius: 6px;
+        background: var(--page);
+      }
+      .seg {
+        display: flex;
+        padding: 2px;
+        border-radius: 7px;
+        background: var(--panel);
+      }
+      .seg button {
+        padding: 3px 9px;
+        border: 0;
+        border-radius: 5px;
+        background: transparent;
+        cursor: pointer;
+      }
+      .seg button[aria-pressed='true'] {
+        background: var(--accent);
+        color: #fff;
+      }
+      .screen-name {
+        color: var(--muted);
+      }
+      .start {
+        margin-left: auto;
+        padding: 4px 12px;
+        border: 0;
+        border-radius: 7px;
+        background: var(--accent);
+        color: #fff;
+        cursor: pointer;
+      }
+
+      /* Devices */
+
+      .stage {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-start;
+        gap: 16px 20px;
+        padding: 14px 16px;
+      }
+      .device {
+        flex: none;
+      }
+      .device header {
+        height: 20px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .device header small {
+        color: var(--muted);
+      }
+      .device .box {
+        position: relative;
+      }
+      .bezel {
+        position: absolute;
+        top: 0;
+        left: 0;
+        transform-origin: 0 0;
+        background: #0b0b0c;
+        box-shadow: 0 0 0 1px #3a3a3c;
+      }
+      .screen {
+        position: absolute;
+        overflow: hidden;
+        background: #000;
+      }
+      .screen iframe {
+        position: absolute;
+        border: 0;
+        background: #fff;
+      }
+      .bar {
+        position: absolute;
+        display: flex;
+        align-items: center;
+        padding-left: 90px; /* clear of the camera and the notch */
+        overflow: hidden;
+        background: var(--bar);
+        color: var(--bar-fg);
+        font-size: 13px;
+        white-space: nowrap;
+      }
+      .overlay {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+      }
+      .cutout {
+        position: absolute;
+        background: #000;
+      }
+      .home {
+        position: absolute;
+        height: 5px;
+        border-radius: 3px;
+        background: rgba(128, 128, 128, 0.8);
+      }
+      .guide {
+        position: absolute;
+        border: 1px dashed var(--guide);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="toolbar">
+      <label class="field"><span>Mockup</span><select id="mockup"></select></label>
+      <div class="field"><span>Mode</span><div class="seg" id="mode"></div></div>
+      <div class="field"><span>Orientation</span><div class="seg" id="orientation"></div></div>
+      <div class="field"><span>Theme</span><div class="seg" id="theme"></div></div>
+      <div class="field"><span>Guides</span><div class="seg" id="guides"></div></div>
+      <span class="screen-name" id="screen-name" title="The screen this window is on. Real sizes use its diagonal."></span>
+      <button type="button" class="start" id="start" title="Press the Start button in every frame">Start all</button>
+    </div>
+    <main class="stage" id="stage"></main>
+
+    <script>
+      // ---- Mockups: add a new file here (paths are relative to /mockups/) ----
+
+      const MOCKUPS = [
+        // The real app. The shim gives it the simulated safe areas (see README).
+        { file: '/?demo', label: 'Current app (demo)', shim: true },
+        { file: 'portrait.html?demo', label: 'Portrait, no clef' },
+      ];
+
+      // ---- Devices ----
+      // Sizes are CSS pixels in portrait. Bars and safe areas are approximate.
+      // ppi: CSS pixels per inch (screen ppi / device pixel ratio). It gives the physical size.
+      // body: width and height of the phone in mm (from the maker's specs). It sets the frame.
+      // bars: what the OS and the browser take from the screen, per mode and orientation.
+      // safe: env(safe-area-inset-*) of the full screen.
+
+      const IPHONE_SAFARI = (statusBar) => ({
+        portrait: [{ side: 'top', size: statusBar, label: '' }, { side: 'bottom', size: 84, label: 'Safari' }],
+        landscape: [{ side: 'top', size: 48, label: 'Safari' }],
+      });
+      const IPHONE_INSTALLED = (statusBar) => ({
+        portrait: [{ side: 'top', size: statusBar, label: '' }],
+        landscape: [],
+      });
+
+      const DEVICES = [
+        {
+          id: 'pixel8a',
+          name: 'Pixel 8a',
+          w: 412,
+          h: 915,
+          ppi: 163.8, // 430 / 2.625
+          body: [72.7, 152.1],
+          radius: 40,
+          cutout: { shape: 'hole', w: 24, h: 24, top: 14 },
+          safe: { portrait: { top: 40, bottom: 24 }, landscape: { left: 40, bottom: 16 } },
+          bars: {
+            browser: {
+              portrait: [
+                { side: 'top', size: 40, label: '' },
+                { side: 'top', size: 56, label: 'Chrome' },
+                { side: 'bottom', size: 24, label: '' },
+              ],
+              landscape: [
+                { side: 'left', size: 40, label: '' },
+                { side: 'top', size: 24, label: '' },
+                { side: 'top', size: 56, label: 'Chrome' },
+              ],
+            },
+            installed: {
+              portrait: [{ side: 'top', size: 40, label: '' }, { side: 'bottom', size: 24, label: '' }],
+              landscape: [{ side: 'left', size: 40, label: '' }, { side: 'top', size: 24, label: '' }],
+            },
+          },
+        },
+        {
+          id: 'iphone17',
+          name: 'iPhone 17 / 17 Pro',
+          w: 402,
+          h: 874,
+          ppi: 153.3, // 460 / 3
+          body: [71.5, 149.6],
+          radius: 62,
+          cutout: { shape: 'island', w: 125, h: 37, top: 11 },
+          home: true,
+          safe: { portrait: { top: 62, bottom: 34 }, landscape: { left: 62, right: 62, bottom: 21 } },
+          bars: { browser: IPHONE_SAFARI(62), installed: IPHONE_INSTALLED(62) },
+        },
+        {
+          id: 'iphone17promax',
+          name: 'iPhone 17 Pro Max',
+          w: 440,
+          h: 956,
+          ppi: 153.3, // 460 / 3
+          body: [78.0, 163.4],
+          radius: 62,
+          cutout: { shape: 'island', w: 125, h: 37, top: 11 },
+          home: true,
+          safe: { portrait: { top: 62, bottom: 34 }, landscape: { left: 62, right: 62, bottom: 21 } },
+          bars: { browser: IPHONE_SAFARI(62), installed: IPHONE_INSTALLED(62) },
+        },
+        {
+          id: 'iphone13',
+          name: 'iPhone 13–16e',
+          w: 390,
+          h: 844,
+          ppi: 153.3, // 460 / 3
+          body: [71.5, 146.7],
+          radius: 47,
+          cutout: { shape: 'notch', w: 162, h: 33, top: 0 },
+          home: true,
+          safe: { portrait: { top: 47, bottom: 34 }, landscape: { left: 47, right: 47, bottom: 21 } },
+          bars: { browser: IPHONE_SAFARI(47), installed: IPHONE_INSTALLED(47) },
+        },
+        {
+          id: 'macbook',
+          name: 'MacBook Pro 16″',
+          laptop: true, // no portrait
+          w: 1728,
+          h: 1117,
+          ppi: 127, // 254 / 2
+          radius: 10,
+          cutout: { shape: 'notch', w: 185, h: 37, top: 0 },
+          safe: { portrait: {}, landscape: {} },
+          bars: {
+            browser: {
+              landscape: [
+                { side: 'top', size: 37, label: 'menu bar' },
+                { side: 'top', size: 87, label: 'Chrome tabs and address bar' },
+              ],
+            },
+            installed: {
+              landscape: [
+                { side: 'top', size: 37, label: 'menu bar' },
+                { side: 'top', size: 32, label: 'app title bar' },
+              ],
+            },
+          },
+        },
+      ];
+
+      // ---- State (kept in the URL, so a link restores the view) ----
+
+      const params = new URLSearchParams(location.search);
+      const state = {
+        m: params.get('m') ?? MOCKUPS[0].file,
+        mode: params.get('mode') ?? 'browser',
+        o: params.get('o') ?? 'landscape',
+        theme: params.get('theme') ?? 'system',
+        guides: params.get('guides') ?? 'off',
+      };
+
+      function saveState() {
+        const p = new URLSearchParams();
+        p.set('m', state.m);
+        if (state.mode !== 'browser') p.set('mode', state.mode);
+        if (state.o !== 'landscape') p.set('o', state.o);
+        if (state.theme !== 'system') p.set('theme', state.theme);
+        if (state.guides !== 'off') p.set('guides', state.guides);
+        history.replaceState(null, '', `?${p.toString().replace(/%2F/g, '/').replace(/%3F/g, '?')}`);
+      }
+
+      // ---- Toolbar ----
+
+      const $ = (id) => document.getElementById(id);
+
+      const mockupSelect = $('mockup');
+      const entries = [...MOCKUPS];
+      if (!entries.some((e) => e.file === state.m)) entries.push({ file: state.m, label: state.m });
+      for (const e of entries) mockupSelect.add(new Option(e.label, e.file, false, e.file === state.m));
+      mockupSelect.addEventListener('change', () => {
+        state.m = mockupSelect.value;
+        update({ reload: true });
+      });
+
+      function segmented(id, key, options) {
+        const box = $(id);
+        for (const [value, label] of options) {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.textContent = label;
+          b.dataset.value = value;
+          b.addEventListener('click', () => {
+            state[key] = value;
+            update();
+          });
+          box.append(b);
+        }
+      }
+      segmented('mode', 'mode', [['browser', 'Browser'], ['installed', 'Installed']]);
+      segmented('orientation', 'o', [['landscape', 'Landscape'], ['portrait', 'Portrait']]);
+      segmented('theme', 'theme', [['system', 'System'], ['light', 'Light'], ['dark', 'Dark']]);
+      segmented('guides', 'guides', [['off', 'Off'], ['on', 'Safe area']]);
+
+      $('start').addEventListener('click', () => {
+        for (const frame of document.querySelectorAll('iframe')) {
+          try {
+            frame.contentDocument?.getElementById('start-button')?.click();
+          } catch {
+            // Another origin: start it by hand.
+          }
+        }
+      });
+
+      // ---- Geometry ----
+
+      // The screen in the current orientation: size, cutout, home indicator, safe areas, bars.
+      function geometry(d) {
+        const portrait = state.o === 'portrait' && !d.laptop;
+        const W = portrait || d.laptop ? d.w : d.h;
+        const H = portrait || d.laptop ? d.h : d.w;
+        const o = portrait || d.laptop ? 'portrait' : 'landscape';
+        const safe = { top: 0, right: 0, bottom: 0, left: 0, ...d.safe[d.laptop ? 'landscape' : o] };
+        const bars = d.bars[state.mode][d.laptop ? 'landscape' : o];
+
+        // Cutout: top center in portrait, left middle in landscape (camera on the left).
+        const c = d.cutout;
+        const cutout =
+          portrait || d.laptop
+            ? { x: (W - c.w) / 2, y: c.top, w: c.w, h: c.h }
+            : { x: c.top, y: (H - c.w) / 2, w: c.h, h: c.w };
+        cutout.shape = c.shape;
+
+        // The viewport is what the bars leave.
+        const used = { top: 0, right: 0, bottom: 0, left: 0 };
+        const barRects = [];
+        for (const b of bars) {
+          const at = used[b.side];
+          used[b.side] += b.size;
+          const r = { label: b.label };
+          if (b.side === 'top' || b.side === 'bottom') {
+            r.x = used.left;
+            r.w = W - used.left - used.right;
+            r.h = b.size;
+            r.y = b.side === 'top' ? at : H - at - b.size;
+          } else {
+            r.y = 0;
+            r.h = H;
+            r.w = b.size;
+            r.x = b.side === 'left' ? at : W - at - b.size;
+          }
+          barRects.push(r);
+        }
+        const view = { x: used.left, y: used.top, w: W - used.left - used.right, h: H - used.top - used.bottom };
+        const inset = {};
+        for (const side of ['top', 'right', 'bottom', 'left']) inset[side] = Math.max(0, safe[side] - used[side]);
+        return { W, H, portrait, cutout, barRects, view, inset };
+      }
+
+      // ---- Frames ----
+
+      const stage = $('stage');
+      const frames = new Map(); // device id -> elements
+
+      function buildFrame(d) {
+        const el = document.createElement('section');
+        el.className = 'device';
+        el.innerHTML = `<header></header><div class="box"><div class="bezel"><div class="screen"><iframe></iframe><div class="overlay"></div></div></div></div>`;
+        const f = {
+          el,
+          header: el.querySelector('header'),
+          box: el.querySelector('.box'),
+          bezel: el.querySelector('.bezel'),
+          screen: el.querySelector('.screen'),
+          iframe: el.querySelector('iframe'),
+          overlay: el.querySelector('.overlay'),
+        };
+        f.iframe.addEventListener('load', () => injectSafeArea(d, f));
+        return f;
+      }
+
+      function src(file) {
+        return file.startsWith('/') ? file : `/mockups/${file}`;
+      }
+
+      // Browsers give iframes no safe areas. The preview sets --safe-* variables
+      // in each frame instead; mockups read them (see README).
+      function injectSafeArea(d, f) {
+        let doc;
+        try {
+          doc = f.iframe.contentDocument;
+        } catch {
+          return;
+        }
+        if (!doc?.documentElement) return;
+        const { inset } = geometry(d);
+        for (const side of ['top', 'right', 'bottom', 'left']) {
+          doc.documentElement.style.setProperty(`--safe-${side}`, `${inset[side]}px`);
+        }
+        const entry = entries.find((e) => e.file === state.m);
+        if (entry?.shim && doc.head && !doc.getElementById('preview-shim')) {
+          const style = doc.createElement('style');
+          style.id = 'preview-shim';
+          style.textContent =
+            'body { padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left) !important; }';
+          doc.head.append(style);
+        }
+      }
+
+      function layoutFrame(d, f) {
+        const g = geometry(d);
+        // Bezel: what the body has around the screen, on each side.
+        let bx = 14;
+        let by = 14;
+        if (d.body) {
+          const px = (mm) => (mm / 25.4) * d.ppi;
+          bx = (px(d.body[0]) - d.w) / 2;
+          by = (px(d.body[1]) - d.h) / 2;
+          if (!g.portrait) [bx, by] = [by, bx];
+        }
+        const bezel = Math.min(bx, by);
+        f.size = { w: g.W + 2 * bx, h: g.H + 2 * by };
+        f.ppi = d.ppi;
+        f.header.innerHTML = `${d.name} <small>${g.W}×${g.H} · viewport ${g.view.w}×${g.view.h}</small>`;
+        f.header.title = f.header.textContent;
+
+        Object.assign(f.bezel.style, {
+          width: `${f.size.w}px`,
+          height: `${f.size.h}px`,
+          borderRadius: d.laptop ? `${d.radius + bezel}px ${d.radius + bezel}px 4px 4px` : `${d.radius + bezel}px`,
+        });
+        Object.assign(f.screen.style, {
+          left: `${bx}px`,
+          top: `${by}px`,
+          width: `${g.W}px`,
+          height: `${g.H}px`,
+          borderRadius: d.laptop ? `${d.radius}px ${d.radius}px 0 0` : `${d.radius}px`,
+        });
+        Object.assign(f.iframe.style, {
+          left: `${g.view.x}px`,
+          top: `${g.view.y}px`,
+          width: `${g.view.w}px`,
+          height: `${g.view.h}px`,
+          colorScheme: state.theme === 'system' ? '' : state.theme,
+        });
+
+        f.screen.querySelectorAll('.bar').forEach((b) => b.remove());
+        for (const r of g.barRects) {
+          const b = document.createElement('div');
+          b.className = 'bar';
+          b.textContent = r.label;
+          Object.assign(b.style, { left: `${r.x}px`, top: `${r.y}px`, width: `${r.w}px`, height: `${r.h}px` });
+          f.screen.insertBefore(b, f.overlay);
+        }
+
+        // Overlay: cutout, home indicator, guides. It sits on top of the content.
+        f.overlay.innerHTML = '';
+        const c = g.cutout;
+        const cut = document.createElement('div');
+        cut.className = 'cutout';
+        const round = c.shape === 'notch' ? 20 : Math.min(c.w, c.h) / 2;
+        Object.assign(cut.style, { left: `${c.x}px`, top: `${c.y}px`, width: `${c.w}px`, height: `${c.h}px` });
+        if (c.shape === 'notch') {
+          cut.style.borderRadius = g.portrait || d.laptop ? `0 0 ${round}px ${round}px` : `0 ${round}px ${round}px 0`;
+        } else {
+          cut.style.borderRadius = `${round}px`;
+        }
+        f.overlay.append(cut);
+
+        if (d.home) {
+          const home = document.createElement('div');
+          home.className = 'home';
+          const w = g.portrait ? 139 : 210;
+          Object.assign(home.style, { left: `${(g.W - w) / 2}px`, bottom: '8px', width: `${w}px` });
+          f.overlay.append(home);
+        }
+
+        if (state.guides === 'on') {
+          const v = g.view;
+          const i = g.inset;
+          const guide = document.createElement('div');
+          guide.className = 'guide';
+          Object.assign(guide.style, {
+            left: `${v.x + i.left}px`,
+            top: `${v.y + i.top}px`,
+            width: `${v.w - i.left - i.right}px`,
+            height: `${v.h - i.top - i.bottom}px`,
+          });
+          f.overlay.append(guide);
+        }
+
+        injectSafeArea(d, f);
+      }
+
+      // ---- Real size ----
+      // Browsers do not tell the physical size of a screen. The preview knows the
+      // two screens in use and finds the current one by its aspect ratio. The aspect
+      // ratio does not change with the macOS resolution setting or with page zoom.
+      // When the window goes to the other screen, the preview finds it and rescales.
+
+      const SCREENS = [
+        { name: 'MacBook Pro 16″', aspect: 3456 / 2234, diagonal: 16.2 },
+        { name: 'ROG Swift PG27UCDM', aspect: 3840 / 2160, diagonal: 26.5 }, // 27″ class, 26.5″ viewable
+      ];
+
+      const hostScreen = () => {
+        const aspect = screen.width / screen.height;
+        return SCREENS.reduce((a, b) => (Math.abs(b.aspect - aspect) < Math.abs(a.aspect - aspect) ? b : a));
+      };
+      const screenState = () => `${screen.width}x${screen.height}@${devicePixelRatio}`;
+
+      let lastScreen = '';
+
+      function applyScale() {
+        const host = hostScreen();
+        // CSS px per inch of this screen. screen.width is in CSS px, so page zoom is included.
+        const hostPpi = Math.hypot(screen.width, screen.height) / host.diagonal;
+        lastScreen = screenState();
+        $('screen-name').textContent = `Real size on ${host.name}`;
+
+        for (const f of frames.values()) {
+          const k = hostPpi / f.ppi;
+          f.bezel.style.transform = `scale(${k})`;
+          f.box.style.width = `${f.size.w * k}px`;
+          f.box.style.height = `${f.size.h * k}px`;
+          f.el.style.width = `${f.size.w * k}px`;
+        }
+      }
+
+      // Moving the window to another screen does not always fire an event. Check often; it is cheap.
+      setInterval(() => {
+        if (screenState() !== lastScreen) applyScale();
+      }, 500);
+
+      // ---- Update ----
+
+      function update({ reload = false } = {}) {
+        for (const [id, value] of [['mode', state.mode], ['orientation', state.o], ['theme', state.theme], ['guides', state.guides]]) {
+          for (const b of $(id).children) b.setAttribute('aria-pressed', String(b.dataset.value === value));
+        }
+
+        for (const d of DEVICES) {
+          let f = frames.get(d.id);
+          if (!f) {
+            f = buildFrame(d);
+            frames.set(d.id, f);
+            stage.append(f.el);
+          }
+          layoutFrame(d, f);
+          if (reload) f.iframe.src = src(state.m);
+        }
+        applyScale();
+        saveState();
+      }
+
+      window.addEventListener('resize', applyScale);
+      update({ reload: true });
+    </script>
+  </body>
+</html>
