@@ -8,6 +8,7 @@
     <!--
       Idea: portrait layout with the tallest possible staff.
       - No treble clef. Left to right: edge, key signature, trace, played note, reference note, edge.
+      - The key signature is small and fades while you play. The trace goes over it.
       - The line spacing follows the height. Glyph widths follow the width,
         so on narrow screens the noteheads and accidentals get a little taller (at most 1.6×).
       - Controls at the top, readout at the bottom.
@@ -71,15 +72,19 @@
         gap: 4px;
         padding: 8px 12px 4px;
       }
+      /* All 12 major keys. The first row has the common ones and a show/hide button.
+         The second row has the keys with 5 or more accidentals, and E♭ and A♭. */
       .keys {
-        display: flex;
+        display: grid;
+        grid-template-columns: repeat(8, 1fr);
+        gap: 2px;
         padding: 2px;
         border-radius: 10px;
         background: var(--panel);
       }
       .keys button {
-        flex: 1;
         min-height: 40px;
+        padding: 0;
         border: 0;
         border-radius: 8px;
         background: transparent;
@@ -91,24 +96,40 @@
         background: var(--accent);
         color: #fff;
       }
+      .keys .more {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 2px;
+        color: var(--muted);
+      }
+      .keys .more svg {
+        width: 14px;
+        height: 14px;
+        transition: transform 0.15s;
+      }
+      .keys .more[aria-expanded='true'] svg {
+        transform: rotate(180deg);
+      }
+      /* Collapsed, with a key of the second row selected: the button shows that key. */
+      .keys .more.holds-key {
+        background: var(--accent);
+        color: #fff;
+      }
+      .keys .extra[hidden] {
+        display: none;
+      }
       .row {
         display: flex;
         align-items: center;
         gap: 14px;
         min-height: 34px;
       }
-      .toggle,
       .sensitivity {
         display: flex;
         align-items: center;
         gap: 8px;
         cursor: pointer;
-      }
-      .toggle input {
-        width: 20px;
-        height: 20px;
-        margin: 0;
-        accent-color: var(--accent);
       }
       .sensitivity {
         flex: 1;
@@ -161,28 +182,42 @@
         padding: 0 12px;
         white-space: nowrap;
       }
+      /* Static positions: the note ends just left of the center, the status starts just right of it.
+         Nothing moves sideways when the text changes. */
       .readout .main {
-        display: flex;
-        align-items: baseline;
-        gap: 16px;
+        width: 100%;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        column-gap: 16px;
+        align-items: center;
       }
       .note {
+        justify-self: end;
         font-size: 46px;
         font-weight: 700;
         line-height: 1;
       }
-      .cents {
-        font-size: 38px;
-        font-weight: 600;
-        line-height: 1;
-        font-variant-numeric: tabular-nums;
+      .verdict {
+        justify-self: start;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        line-height: 1.1;
       }
       .status {
-        font-size: 22px;
+        font-size: 20px;
+        font-weight: 600;
       }
+      .cents {
+        font-size: 16px;
+        color: var(--muted);
+        font-variant-numeric: tabular-nums;
+      }
+      /* Second row: the note's frequency under the note, the played frequency under the status. */
       .hz {
         margin-top: 4px;
         font-size: 13px;
+        line-height: 1;
         color: var(--muted);
         font-variant-numeric: tabular-nums;
       }
@@ -196,8 +231,13 @@
         font-size: 15px;
         text-align: center;
       }
+      .hz.target {
+        justify-self: end;
+      }
+      .hz.played {
+        justify-self: start;
+      }
       .readout.empty .main,
-      .readout.empty .hz,
       .readout:not(.empty) .idle,
       .readout.has-error .idle {
         display: none;
@@ -249,7 +289,6 @@
     <header class="controls">
       <div class="keys" id="keys" role="group" aria-label="Major scale"></div>
       <div class="row">
-        <label class="toggle"><input type="checkbox" id="trace" /> Trace</label>
         <label class="sensitivity">
           <span>Sensitivity</span>
           <input type="range" id="sensitivity" min="0" max="1" step="0.01" />
@@ -265,10 +304,13 @@
     <section class="readout empty" id="readout">
       <div class="main">
         <span class="note" id="note"></span>
-        <span class="cents" id="cents"></span>
-        <span class="status" id="status"></span>
+        <span class="verdict">
+          <span class="status" id="status"></span>
+          <span class="cents" id="cents"></span>
+        </span>
+        <span class="hz target" id="target-hz"></span>
+        <span class="hz played" id="played-hz"></span>
       </div>
-      <span class="hz" id="hz"></span>
       <span class="idle" id="idle">Play a note…</span>
       <span class="error" id="error" hidden></span>
     </section>
@@ -282,7 +324,7 @@
     </div>
 
     <script type="module">
-      import { KEYS } from '/src/music.ts';
+      import { KEYS, MajorKey } from '/src/music.ts';
       import { openMicrophone, PitchListener, TonePlayer, startDemo } from '/src/audio.ts';
       import { tuningColor, TRACE_SECONDS, LOWEST_STEP, HIGHEST_STEP } from '/src/staff.ts';
 
@@ -292,21 +334,30 @@
 
       // ---- Settings (shared with the app) ----
 
+      // The app has 7 keys. The mockup adds the other 5 here, so src/ does not change.
+      const MORE_KEYS = [
+        new MajorKey('B', 5),
+        new MajorKey('F♯', 6),
+        new MajorKey('E♭', -3),
+        new MajorKey('A♭', -4),
+        new MajorKey('D♭', -5),
+      ];
+      const ALL_KEYS = [...KEYS, ...MORE_KEYS];
+
       const STORAGE_KEY = 'pitch-please-settings';
       let saved = {};
       try {
         saved = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null') ?? {};
       } catch {}
       const settings = {
-        key: KEYS.find((k) => k.name === saved.key) ?? KEYS[2],
+        key: ALL_KEYS.find((k) => k.name === saved.key) ?? ALL_KEYS[2],
         sensitivity: typeof saved.sensitivity === 'number' ? saved.sensitivity : 0.5,
-        showTrace: saved.showTrace ?? true,
       };
       function saveSettings() {
         try {
           localStorage.setItem(
             STORAGE_KEY,
-            JSON.stringify({ key: settings.key.name, sensitivity: settings.sensitivity, showTrace: settings.showTrace }),
+            JSON.stringify({ ...saved, key: settings.key.name, sensitivity: settings.sensitivity }),
           );
         } catch {}
       }
@@ -371,28 +422,46 @@
 
       // ---- Controls ----
 
-      for (const key of KEYS) {
+      const CHEVRON = '<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M3 5.5 7 9.5 11 5.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+      const keyButtons = new Map();
+      function keyButton(key, extra) {
         const b = document.createElement('button');
         b.type = 'button';
         b.textContent = key.name;
         b.setAttribute('aria-label', `${key.name} major`);
+        if (extra) b.className = 'extra';
         b.addEventListener('click', () => {
           settings.key = key;
           saveSettings();
           updateKeys();
         });
-        $('keys').append(b);
+        keyButtons.set(key, b);
+        return b;
       }
+      const more = document.createElement('button');
+      more.type = 'button';
+      more.className = 'more';
+      more.addEventListener('click', () => {
+        showMore = !showMore;
+        updateKeys();
+      });
+      let showMore = false;
+      $('keys').append(...KEYS.map((k) => keyButton(k, false)), more, ...MORE_KEYS.map((k) => keyButton(k, true)));
+
       function updateKeys() {
-        [...$('keys').children].forEach((b, i) => b.setAttribute('aria-pressed', String(KEYS[i] === settings.key)));
+        for (const [key, b] of keyButtons) {
+          b.setAttribute('aria-pressed', String(key === settings.key));
+          if (b.classList.contains('extra')) b.hidden = !showMore;
+        }
+        // Collapsed with a hidden key selected: show that key on the button, so the choice is still visible.
+        const hiddenKey = !showMore && MORE_KEYS.includes(settings.key) ? settings.key : null;
+        more.classList.toggle('holds-key', !!hiddenKey);
+        more.innerHTML = (hiddenKey ? `<span>${hiddenKey.name}</span>` : '') + CHEVRON;
+        more.setAttribute('aria-expanded', String(showMore));
+        more.setAttribute('aria-label', showMore ? 'Show fewer keys' : 'Show more keys');
       }
       updateKeys();
 
-      $('trace').checked = settings.showTrace;
-      $('trace').addEventListener('change', () => {
-        settings.showTrace = $('trace').checked;
-        saveSettings();
-      });
       $('sensitivity').value = String(settings.sensitivity);
       $('sensitivity').addEventListener('input', () => {
         settings.sensitivity = Number($('sensitivity').value);
@@ -415,8 +484,18 @@
       // so the staff does not change size when the key changes.
       const EDGE = 0.4;
       const KEY_FIRST = 0.7; // center of the first accidental, from the edge
-      const KEY_STEP = 0.85; // distance between accidentals
+      const KEY_STEP = 0.85; // space for the layout: 4 accidentals at the normal size
       const KEY_HALF = 0.45; // half of an accidental
+
+      // The key signature is drawn smaller than real engraving and close together,
+      // so 6 accidentals use about the space of 4. It is faint while you play,
+      // and the trace goes over it.
+      const SIG_SCALE = 0.7; // size of the accidentals
+      const SIG_STEP = 0.55; // distance between accidentals
+      const SIG_FIRST = 0.45;
+      const SIG_IDLE = 1; // opacity when no note sounds
+      const SIG_PLAYING = 0.25; // opacity while a note sounds
+      const SIG_FADE = 0.4; // seconds
       const MIN_TRACE = 2.2;
       const LEDGER = 1.05; // half of a ledger line
       const REF_GAP = 3.0; // played note to reference note
@@ -431,12 +510,9 @@
           this.sp = Math.min(height / RANGE, u * MAX_STRETCH); // vertical unit: line spacing
           this.left = EDGE * u;
           this.right = width - EDGE * u;
-          this.keyX = this.left + KEY_FIRST * u;
+          this.keyX = this.left + SIG_FIRST * u;
           this.refX = this.right - LEDGER * u;
           this.noteX = this.refX - REF_GAP * u;
-        }
-        traceStart(symbols) {
-          return symbols ? this.keyX + (symbols - 1) * KEY_STEP * this.u + KEY_HALF * this.u + 0.3 * this.u : this.left;
         }
         y(step) {
           return this.height / 2 - ((step - CENTER_STEP) * this.sp) / 2;
@@ -469,15 +545,15 @@
       }
 
       // Draws in glyph space: x in u, y in line spacings.
-      function glyph(x, y, draw) {
+      function glyph(x, y, draw, size = 1) {
         ctx.save();
         ctx.translate(x, y);
-        ctx.scale(layout.u, layout.sp);
+        ctx.scale(layout.u * size, layout.sp * size);
         draw();
         ctx.restore();
       }
 
-      function drawSharp(x, y) {
+      function drawSharp(x, y, size) {
         glyph(x, y, () => {
           ctx.strokeStyle = INK;
           ctx.lineWidth = 0.1;
@@ -486,10 +562,10 @@
           ctx.lineWidth = 0.26;
           line(-0.45, -0.25, 0.45, -0.55);
           line(-0.45, 0.55, 0.45, 0.25);
-        });
+        }, size);
       }
 
-      function drawFlat(x, y) {
+      function drawFlat(x, y, size) {
         glyph(x, y, () => {
           ctx.strokeStyle = INK;
           ctx.lineWidth = 0.1;
@@ -501,7 +577,7 @@
           ctx.bezierCurveTo(0.0, -0.5, 0.75, -0.45, 0.45, 0.05);
           ctx.bezierCurveTo(0.3, 0.3, 0.0, 0.45, -0.3, 0.55);
           ctx.stroke();
-        });
+        }, size);
       }
 
       function drawNotehead(x, step, fill, stroke) {
@@ -545,17 +621,18 @@
         ctx.lineWidth = Math.max(1, sp * 0.07);
         for (let step = 30; step <= 38; step += 2) line(layout.left, layout.y(step), layout.right, layout.y(step));
 
-        // Key signature.
-        const symbols = display.key.signatureSymbols;
-        symbols.forEach((symbol, i) => {
-          const x = layout.keyX + i * KEY_STEP * u;
-          if (symbol.accidental > 0) drawSharp(x, layout.y(symbol.step));
-          else drawFlat(x, layout.y(symbol.step));
+        // Key signature: small, and faint while a note sounds.
+        ctx.globalAlpha = display.signatureOpacity;
+        display.key.signatureSymbols.forEach((symbol, i) => {
+          const x = layout.keyX + i * SIG_STEP * u;
+          if (symbol.accidental > 0) drawSharp(x, layout.y(symbol.step), SIG_SCALE);
+          else drawFlat(x, layout.y(symbol.step), SIG_SCALE);
         });
+        ctx.globalAlpha = 1;
 
-        // Trace: the last seconds fill the space between the key signature and the note.
-        // It fades to nothing at the key signature.
-        const traceStart = layout.traceStart(symbols.length);
+        // Trace: the last seconds fill the space from the left edge to the note, over the key signature.
+        // It fades to nothing at the left edge.
+        const traceStart = layout.left;
         const traceWidth = layout.noteX - traceStart;
         const r = u * 0.14;
         for (const point of display.trace) {
@@ -624,6 +701,8 @@
       // ---- Render loop ----
 
       let readoutText = null;
+      let signatureOpacity = SIG_IDLE;
+      let lastFrame = now();
 
       function render() {
         const t = now();
@@ -640,11 +719,9 @@
         }
 
         while (trace.length && t - trace[0].time > TRACE_SECONDS) trace.shift();
-        if (settings.showTrace) {
-          for (const point of trace) {
-            const r = settings.key.reading(point.frequency);
-            if (r) display.trace.push({ age: t - point.time, position: r.position, cents: r.cents });
-          }
+        for (const point of trace) {
+          const r = settings.key.reading(point.frequency);
+          if (r) display.trace.push({ age: t - point.time, position: r.position, cents: r.cents });
         }
 
         if (reference) {
@@ -653,12 +730,26 @@
           else reference = null;
         }
 
+        const target = SIG_IDLE + (SIG_PLAYING - SIG_IDLE) * (display.current ? opacity : 0);
+        signatureOpacity += (target - signatureOpacity) * (1 - Math.exp(-(t - lastFrame) / SIG_FADE));
+        lastFrame = t;
+        display.signatureOpacity = signatureOpacity;
+
         draw(display);
         updateReadout(reading, opacity);
         const db = 20 * Math.log10(Math.max(level, 1e-6));
         $('level').style.width = `${Math.round(Math.min(Math.max((db + 60) / 60, 0), 1) * 100)}%`;
         requestAnimationFrame(render);
       }
+
+      // Calm readout: the cents and Hz numbers change at most 5 times a second,
+      // and "in tune" has hysteresis, so it does not blink at the ±5¢ edge.
+      const CENTS_INTERVAL = 0.2;
+      let shownNote = null;
+      let shownCents = null;
+      let shownHz = 0;
+      let centsTime = 0;
+      let inTune = false;
 
       function updateReadout(reading, opacity) {
         const el = $('readout');
@@ -667,21 +758,32 @@
             el.classList.add('empty');
             el.style.opacity = '1';
             readoutText = null;
+            shownNote = shownCents = null;
           }
           return;
         }
-        const cents = Math.round(reading.cents);
-        const text = `${reading.target.fullName}|${cents}|${reading.frequency.toFixed(1)}`;
+        const t = now();
+        const name = reading.target.fullName;
+        if (name !== shownNote || t - centsTime >= CENTS_INTERVAL) {
+          shownNote = name;
+          shownCents = Math.round(reading.cents);
+          shownHz = reading.frequency;
+          centsTime = t;
+        }
+        const cents = shownCents;
+        inTune = Math.abs(cents) <= (inTune ? 7 : 5);
+        const status = inTune ? 'in tune' : cents < 0 ? 'too low' : 'too high';
+        const number = `${cents >= 0 ? '+' : '−'}${Math.abs(cents)}¢`;
+        const text = `${name}|${status}|${number}|${shownHz.toFixed(1)}`;
         if (text !== readoutText) {
           readoutText = text;
-          const color = tuningColor(reading.cents);
           el.classList.remove('empty');
-          $('note').textContent = reading.target.fullName;
-          $('cents').textContent = `${cents >= 0 ? '+' : '−'}${Math.abs(cents)}¢`;
-          $('cents').style.color = color;
-          $('status').textContent = Math.abs(cents) <= 5 ? 'in tune' : cents < 0 ? 'too low' : 'too high';
-          $('status').style.color = color;
-          $('hz').textContent = `${reading.frequency.toFixed(1)} Hz (target ${reading.target.frequency.toFixed(1)})`;
+          $('note').textContent = name;
+          $('status').textContent = status;
+          $('status').style.color = tuningColor(inTune ? 0 : cents);
+          $('cents').textContent = number;
+          $('target-hz').textContent = `${reading.target.frequency.toFixed(1)} Hz`;
+          $('played-hz').textContent = `${shownHz.toFixed(1)} Hz`;
         }
         el.style.opacity = String(Math.max(opacity, 0.25));
       }
