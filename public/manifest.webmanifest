@@ -1,0 +1,12 @@
+{
+  "name": "Pitch, Please!",
+  "short_name": "Pitch, Please!",
+  "description": "Play violin, see how correct your pitch is",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#1c1c1e",
+  "theme_color": "#1c1c1e",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}

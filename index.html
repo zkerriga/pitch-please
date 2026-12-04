@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="description" content="Play violin, see how correct your pitch is" />
+    <meta name="theme-color" content="#1c1c1e" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Pitch, Please!" />
+    <title>Pitch, Please!</title>
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/icon.svg" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <script type="module" src="/src/main.ts"></script>
+  </head>
+  <body>
+    <header class="controls">
+      <div class="keys" id="keys" role="group" aria-label="Major scale"></div>
+      <label class="toggle"><input type="checkbox" id="trace" /> Trace</label>
+      <label class="sensitivity">
+        <span>Sensitivity</span>
+        <input type="range" id="sensitivity" min="0" max="1" step="0.01" />
+      </label>
+      <div class="meter" aria-hidden="true"><div id="level"></div></div>
+      <span class="hint">Tap the staff to hear a note</span>
+    </header>
+
+    <main class="stage">
+      <div class="staff-box" id="staff-box">
+        <canvas id="staff" aria-label="Music staff. Tap a line or a space to hear its note"></canvas>
+      </div>
+      <section class="readout" id="readout">
+        <span class="note" id="note"></span>
+        <span class="cents" id="cents"></span>
+        <span class="status" id="status"></span>
+        <span class="hz" id="hz"></span>
+        <span class="idle" id="idle">Play a note…</span>
+        <span class="error" id="error" hidden></span>
+      </section>
+    </main>
+
+    <p class="rotate">Turn your device sideways for a larger staff</p>
+
+    <div class="overlay" id="start">
+      <div class="card">
+        <h1>Pitch, Please!</h1>
+        <p id="start-text">Play violin, see how correct your pitch is</p>
+        <button type="button" id="start-button">Start</button>
+        <p class="small">The microphone is used only inside this page. Nothing is recorded or sent anywhere.</p>
+      </div>
+    </div>
+  </body>
+</html>
