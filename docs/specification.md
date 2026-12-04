@@ -33,7 +33,7 @@
 
 - The app shows the 5 lines of a treble staff with a treble clef
 - The app shows the key signature of the selected key
-- The all also shows 2 fainter ledger-lines above and below of the treble staff for easier navigation
+- The app also shows 2 fainter ledger-lines above and below of the treble staff for easier navigation
 
 ## Pitch feedback
 
