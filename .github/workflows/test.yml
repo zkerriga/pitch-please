@@ -2,6 +2,10 @@ name: Yo, Test It!
 
 on:
   pull_request:
+    paths-ignore:
+      - "docs/**"
+      - "README.md"
+      - ".gitignore"
 
 permissions:
   contents: read

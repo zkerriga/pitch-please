@@ -3,6 +3,10 @@ name: Let's Go Viral!
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - "docs/**"
+      - "README.md"
+      - ".gitignore"
   workflow_dispatch:
 
 permissions:
