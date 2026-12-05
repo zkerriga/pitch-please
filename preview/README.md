@@ -1,14 +1,15 @@
-# Mockups
+# Preview
 
-Design ideas, outside the app. Nothing here goes into the build.
+A dev tool: it shows the real app in many devices side by side, at their real physical size. Nothing here goes into the build.
+The design itself is in [`docs/`](../docs/design.md).
 
 ## Open the preview
 
 1. Run `npm run dev`
-2. Open <http://localhost:5173/mockups/devices.html>
+2. Open <http://localhost:5173/preview/devices.html>
 3. Click **Start all** to start the demo in every device
 
-The URL keeps the view, for example `devices.html?m=controls-bottom.html&o=portrait`
+The URL keeps the view, for example `devices.html?o=portrait`
 
 ## Real size
 
@@ -22,23 +23,22 @@ The preview finds the current screen by its aspect ratio. When you move the wind
 The macOS resolution setting and page zoom have no effect on the size.
 To use another screen, add it to `SCREENS`.
 
-## Add a mockup
+## Add a page
 
-1. Copy `index.html` (or start from an empty page) to `mockups/<idea>.html`. Keep it in one file
-2. Add it to `MOCKUPS` at the top of the script in `devices.html`
-3. Do not change `src/`. A mockup can import from `/src/` (for example the staff code), because `npm run dev` serves it
+To compare a draft page with the app in the same devices, add it to `MOCKUPS` at the top of the script in `devices.html`.
+A path that starts with `/` is from the project root (for example `/docs/draft.html`). Other paths are relative to `/preview/`.
 
 ## Safe areas
 
 Browsers set no safe areas (`env(safe-area-inset-*)`) inside an iframe.
 The preview sets `--safe-top`, `--safe-right`, `--safe-bottom`, and `--safe-left` in each frame instead.
-In a mockup, use the variable with the real value as the fallback:
+In a page, use the variable with the real value as the fallback:
 
 ```css
 padding-top: var(--safe-top, env(safe-area-inset-top));
 ```
 
-The current app uses `env()` directly, so the preview adds this padding to it (`shim: true`)
+The app uses `env()` directly, so the preview adds this padding to it (`shim: true`)
 
 ## Limits
 

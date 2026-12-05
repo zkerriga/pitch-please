@@ -298,7 +298,7 @@
       const text = document.createElement('section');
       text.className = 'text-only';
       text.innerHTML = `<h2><small>${String(SECTIONS.length).padStart(2, '0')}</small>Earlier decisions, without pictures</h2>
-        <p class="decision">Made in <code>mockups/portrait.html</code>, before the staff rounds.</p>
+        <p class="decision">Made in an interactive mockup (<code>mockups/portrait.html</code>, now only in git history), before the staff rounds.</p>
         <ul>${TEXT_ONLY.map((t) => `<li>${t}</li>`).join('')}</ul>`;
       root.append(text);
     </script>

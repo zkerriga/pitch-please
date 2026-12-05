@@ -5,7 +5,7 @@ on:
     branches: [main]
     paths-ignore:
       - "docs/**"
-      - "mockups/**"
+      - "preview/**"
       - "README.md"
       - ".gitignore"
   workflow_dispatch:

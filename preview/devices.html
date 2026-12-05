@@ -178,7 +178,7 @@
   </head>
   <body>
     <div class="toolbar">
-      <label class="field"><span>Mockup</span><select id="mockup"></select></label>
+      <label class="field"><span>Page</span><select id="mockup"></select></label>
       <div class="field"><span>Mode</span><div class="seg" id="mode"></div></div>
       <div class="field"><span>Orientation</span><div class="seg" id="orientation"></div></div>
       <div class="field"><span>Theme</span><div class="seg" id="theme"></div></div>
@@ -189,12 +189,11 @@
     <main class="stage" id="stage"></main>
 
     <script>
-      // ---- Mockups: add a new file here (paths are relative to /mockups/) ----
+      // ---- Pages: add a page here to compare it with the app (paths are relative to /preview/) ----
 
       const MOCKUPS = [
         // The real app. The shim gives it the simulated safe areas (see README).
-        { file: '/?demo', label: 'Current app (demo)', shim: true },
-        { file: 'portrait.html?demo', label: 'Portrait, no clef' },
+        { file: '/?demo', label: 'App (demo)', shim: true },
       ];
 
       // ---- Devices ----
@@ -440,11 +439,11 @@
       }
 
       function src(file) {
-        return file.startsWith('/') ? file : `/mockups/${file}`;
+        return file.startsWith('/') ? file : `/preview/${file}`;
       }
 
       // Browsers give iframes no safe areas. The preview sets --safe-* variables
-      // in each frame instead; mockups read them (see README).
+      // in each frame instead; pages read them (see README).
       function injectSafeArea(d, f) {
         let doc;
         try {
