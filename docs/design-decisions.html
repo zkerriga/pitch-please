@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Design decisions</title>
+    <!--
+      A static record of the design decisions for the staff and the controls (an ADR, with pictures).
+      The pictures are live: each one is a single phone from design-rounds.html or styles.html (?bare&pick=…).
+      To change a picture, change the option in that file.
+    -->
+    <style>
+      :root {
+        font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+        color-scheme: dark;
+        --s: 0.42;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        max-width: 1500px;
+        margin: 0 auto;
+        padding: 28px 32px 60px;
+        background: #0d0d0f;
+        color: #e8e8e8;
+        line-height: 1.45;
+      }
+      h1 {
+        margin: 0 0 6px;
+        font-size: 28px;
+      }
+      .lead {
+        max-width: 860px;
+        margin: 0 0 8px;
+        color: #a8a8a8;
+      }
+      .principles {
+        max-width: 860px;
+        margin: 0 0 28px;
+        padding-left: 20px;
+        color: #a8a8a8;
+      }
+      section {
+        padding: 22px 0 26px;
+        border-top: 1px solid #2b2b2e;
+      }
+      h2 {
+        margin: 0 0 4px;
+        font-size: 20px;
+      }
+      h2 small {
+        margin-right: 10px;
+        color: #6b6b6b;
+        font-weight: 600;
+      }
+      .decision {
+        max-width: 860px;
+        margin: 0 0 16px;
+      }
+      .decision b {
+        color: #f2f2f2;
+      }
+      .options {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 22px 20px;
+      }
+      figure {
+        width: calc(428px * var(--s));
+        margin: 0;
+      }
+      iframe {
+        display: block;
+        width: calc(428px * var(--s));
+        height: calc(931px * var(--s));
+        border: 0;
+        background: transparent;
+      }
+      figcaption {
+        margin-top: 8px;
+        font-size: 13px;
+        line-height: 1.35;
+        color: #9a9a9a;
+      }
+      .tag {
+        display: inline-block;
+        margin-bottom: 4px;
+        padding: 1px 8px;
+        border-radius: 6px;
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 0.02em;
+      }
+      .chosen .tag {
+        background: #1f6f2e;
+        color: #d8ffd8;
+      }
+      .rejected .tag {
+        background: #3a3a3c;
+        color: #c8c8c8;
+      }
+      .rejected iframe {
+        opacity: 0.8;
+      }
+      figcaption b {
+        display: block;
+        color: #e8e8e8;
+        font-size: 14px;
+      }
+      q {
+        color: #d8d8d8;
+        font-style: italic;
+      }
+      .text-only ul {
+        max-width: 860px;
+        margin: 0;
+        padding-left: 20px;
+      }
+      .text-only li {
+        margin-bottom: 6px;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Design decisions</h1>
+    <p class="lead">
+      The staff and the controls of Pitch, Please!, decided in 5 rounds of mockups (December 2026). Each section shows
+      the chosen option first, then the rejected ones. A quote is the reason the user gave. Without a quote, the note
+      explains the choice. The pictures come from <code>docs/design-rounds.html</code> (the rounds, frozen) and
+      <code>docs/styles.html</code> (the final design).
+    </p>
+    <p class="lead">The decisions follow the design principles in <code>docs/specification.md</code>:</p>
+    <ul class="principles">
+      <li>Clarity first, fun second, but keep the fun</li>
+      <li>Readable in a quick glance from about 1 m, between looks at the paper notes</li>
+      <li>Calm: no flicker, nothing moves without a reason</li>
+      <li>The staff looks like the paper notes</li>
+      <li>Honest and kind feedback: the precision matches a beginner</li>
+    </ul>
+    <div id="sections"></div>
+
+    <script type="module">
+      // A picture: [file, query, tag, title, note]. file 's' = design-rounds.html, 'f' = styles.html (final).
+      const SECTIONS = [
+        {
+          title: 'Result',
+          decision: 'The final design, in 3 typical moments. All the situations are in <code>docs/styles.html</code>.',
+          pictures: [
+            ['f', 'pick=1', 'chosen', 'Correct note', 'A4 in tune, after D5.'],
+            ['f', 'pick=2&key=F♯', 'chosen', 'Note changed by the key', 'F♯ major: the active ♯ lights up.'],
+            ['f', 'pick=6', 'chosen', 'A short melody', 'One note started low and was corrected.'],
+          ],
+        },
+        {
+          title: 'Surface: the staff is on the dark app background',
+          decision:
+            'No paper sheet. The staff lines are hairlines on the same background as the controls, so the colored note is the brightest thing on the screen. Dark only.',
+          pictures: [
+            ['s', 'round=1&pick=1', 'chosen', 'Hairline', '<q>It gives more accent to the note instead of the staff space in general.</q>'],
+            ['s', 'round=1&pick=0', 'rejected', 'Cream paper (the first version)', 'A separate sheet in a dark app. Heavy lines and stretched glyphs take the attention.'],
+            ['s', 'round=1&pick=3', 'rejected', 'Engraved card', 'Paper on a card: neat, but the staff gets more attention than the note.'],
+          ],
+        },
+        {
+          title: 'Helper lines: dotted ledger-line positions',
+          decision: 'The 2 ledger-line positions above and below the staff are dotted lines across the full width. At a note that needs a ledger line, the line is solid, the same as the staff lines.',
+          pictures: [
+            ['s', 'round=1&pick=1', 'chosen', 'Dotted lines', '<q>The staff lines I like in Option 1 and 4.</q>'],
+            ['s', 'round=1&pick=5', 'rejected', 'No helper lines', '<q>Not having them at all is bad.</q>'],
+            ['s', 'round=1&pick=6', 'rejected', 'Short ticks at the edges', '<q>Unfinished lines just look weird.</q>'],
+          ],
+        },
+        {
+          title: 'Notes: plain ovals, as in printed music',
+          decision:
+            'The played note is a filled oval in the tuning color. The target is a ring at the exact line or space. No letters in the notes, no lane.',
+          pictures: [
+            ['s', 'round=1&pick=1', 'chosen', 'Oval + ring', 'Follows "the staff looks like the paper notes". The not playful style matches the controls.'],
+            ['s', 'round=1&pick=2', 'rejected', 'Lane with a pill note', 'A tuner idea, not notation. Harder to compare with the paper notes.'],
+            ['s', 'round=1&pick=4', 'rejected', 'Piano roll', 'Letters in pills and bars: playful and far from the paper notes.'],
+          ],
+        },
+        {
+          title: 'Direction: a chevron',
+          decision: 'When the note is outside the limit, a chevron above or below it points the way to go. Nothing shows when the note is in tune.',
+          pictures: [
+            ['s', 'round=1&pick=1', 'chosen', 'Chevron', 'Came with the Hairline base. Lighter than the arrow, same stroke as the key-menu chevron.'],
+            ['s', 'round=1&pick=6', 'rejected', 'Tuner gauge', '<q>Harder to get the expected direction.</q>'],
+          ],
+        },
+        {
+          title: 'Trace: equal dots at the mean pitch',
+          decision:
+            'The trace stays: the last 3 seconds as a row of equal dots. Each dot is the mean pitch of a short time slice, so vibrato and noise do not show, but a correction does. The color follows the precision level. The dots move at a fixed speed and fade slowly. Over the key signature they fade fast, and no dot goes past the start of the lines. On a wide screen, the trace ends before the key signature.',
+          pictures: [
+            ['s', 'round=4&pick=1&key=D', 'chosen', 'Equal dots', '<q>After looking at the paper notes, it\'s nice to see that you were on track.</q> A note that stays longer would confuse.'],
+            ['s', 'round=1&pick=1', 'rejected', 'Thin line', 'Shows every wiggle. <q>It looks like sperm.</q>'],
+            ['s', 'round=1&pick=0', 'rejected', 'Dots, one for each frame', 'Uneven, and they overlap into beads.'],
+            ['s', 'round=1&pick=4', 'rejected', 'Bars (piano roll)', 'Hides corrections inside a mean value.'],
+          ],
+        },
+        {
+          title: 'Key signature: on the staff, in the normal order',
+          decision:
+            'The accidentals stay on their lines, in the order of printed music, without a clef. They are monoline, solid shapes (crossings are not darker).',
+          pictures: [
+            ['s', 'round=4&pick=1&key=F♯&state=idle', 'chosen', 'On the staff', 'Each accidental is on the line it changes, as on the paper.'],
+            ['s', 'round=2&pick=1&key=F♯', 'rejected', 'With a treble clef', '<q>Clef takes too much attention.</q>'],
+            ['s', 'round=2&pick=2&key=F♯', 'rejected', 'Key card in the corner', '<q>It\'s hard to match them with actual lines.</q>'],
+            ['s', 'round=1&pick=4&key=F♯', 'rejected', 'Letters', '<q>I don\'t like the key signature being represented by letters.</q>'],
+            ['s', 'round=1&pick=1&key=F♯', 'rejected', 'Compact column', 'Grouped by height, not in the normal order. Does not look like the paper.'],
+          ],
+        },
+        {
+          title: 'Key signature while playing: faint, except the active accidental',
+          decision:
+            'When no note sounds, the key signature is clear. While a note sounds, it is almost invisible, but the accidental of the played note stays clear. It reminds that this line is sharp or flat, in every octave.',
+          pictures: [
+            ['s', 'round=3&pick=0&key=F♯', 'chosen', 'Active accidental', 'The user\'s idea. The reminder is where the key signature is.'],
+            ['s', 'round=3&pick=1&key=F♯', 'rejected', 'Also before the note', '<q>We don\'t need an accidental close to the note, because we have already highlighted it in the key signature.</q>'],
+            ['s', 'round=3&pick=2&key=F♯', 'rejected', 'Also after the note', 'Same reason. Also not the paper order.'],
+            ['s', 'round=2&pick=4&key=F♯', 'rejected', 'Before the note, over the trace', 'Covers the trace.'],
+          ],
+        },
+        {
+          title: 'Key signature spacing and layers',
+          decision:
+            'Accidentals 0.4 line spaces apart: in the normal order, each one is at least 3 steps above or below the one before it, so they can come close without touching. The trace goes under them.',
+          pictures: [
+            ['s', 'round=4&pick=1&key=F♯', 'chosen', 'Compact, trace under', '<q>Option B is the best spacing, and I like the trace under the accidental.</q>'],
+            ['s', 'round=4&pick=0&key=F♯', 'rejected', 'Tightest', 'At 0.28 the accidentals start to merge into one shape.'],
+            ['s', 'round=4&pick=3&key=F♯', 'rejected', 'Trace over', 'The dots cut gaps into the active accidental: it looks broken.'],
+          ],
+        },
+        {
+          title: 'Precision: 3 levels, a button in the bottom-left corner',
+          decision:
+            'Max ±5¢, Good ±10¢, Ok ±20¢. The button shows a target, with the bull\'s-eye size of the chosen level. Tap it: the levels open above it, each with a 2-word label. Tap one: it closes. Like the key signature, the button is faint while a note sounds.',
+          pictures: [
+            ['s', 'round=5&pick=1', 'chosen', 'Bull\'s-eye size', '<q>The big bull\'s-eye clearly shows that it\'s easier to hit the target.</q>'],
+            ['s', 'round=5&pick=2', 'rejected', 'Number of rings', 'Easier to tell apart, but the meaning is less clear.'],
+          ],
+        },
+        {
+          title: 'Status and color follow the level; the numbers stay true',
+          decision:
+            'Inside the limit: green and "in tune", no chevron. Outside: from yellow to red, "too low" or "too high". The cents and the Hz always show the real values. Rejected: a color scale that starts at the limit. Just outside the limit, the note was still almost green, but the text said "too low".',
+          pictures: [
+            ['f', 'pick=3', 'chosen', 'Good: −14¢ is too low', 'Yellow, "too low", chevron up.'],
+            ['f', 'pick=12', 'chosen', 'Ok: −14¢ is in tune', 'Green, "in tune". The −14¢ still shows the truth.'],
+          ],
+        },
+        {
+          title: 'Info: a card above a button in the bottom-right corner',
+          decision:
+            'Short facts, "Send feedback", and "Source code". No settings here: sensitivity stays at the top, where it is easy to change.',
+          pictures: [
+            ['s', 'round=5&pick=4', 'chosen', 'Popover', '<q>It feels consistent with how precision is chosen.</q> The note-names setting was replaced by a feedback link.'],
+            ['s', 'round=5&pick=5', 'rejected', 'Bottom sheet', 'More room, but it covers the staff and works differently from the precision menu.'],
+          ],
+        },
+      ];
+
+      const TEXT_ONLY = [
+        'Readout: the note name ends just left of the center, the status starts just right of it. Nothing moves sideways when the text changes.',
+        'Readout: a 2-line status ("too low" over "−12¢") instead of one line. The cents and the Hz change at most 5 times a second, and "in tune" has hysteresis, so nothing blinks.',
+        'Readout: the target frequency is under the note name, the played frequency is under the status. No word "target": the position makes it clear.',
+        'Keys: all 12 major keys. The common 7 are in the first row. A chevron button opens a second row with the other 5 (up to 6 accidentals).',
+        'Trace: always on. No toggle.',
+        'Sensitivity: stays at the top, next to the level meter.',
+      ];
+
+      const FILES = { s: 'design-rounds.html', f: 'styles.html' };
+      const root = document.getElementById('sections');
+      SECTIONS.forEach((section, n) => {
+        const el = document.createElement('section');
+        el.innerHTML = `<h2><small>${n === 0 ? '' : String(n).padStart(2, '0')}</small>${section.title}</h2>
+          <p class="decision">${section.decision}</p>
+          <div class="options">${section.pictures
+            .map(([file, query, tag, title, note]) => {
+              const params = new URLSearchParams(query);
+              params.set('bare', '');
+              params.set('size', '0.42');
+              if (file === 's') {
+                params.set('theme', 'dark');
+                if (!params.has('state')) params.set('state', 'playing');
+                if (!params.has('key')) params.set('key', 'D');
+              }
+              return `<figure class="${tag}">
+                <iframe src="${FILES[file]}?${params}" loading="lazy" scrolling="no" title="${title}"></iframe>
+                <figcaption><span class="tag">${tag === 'chosen' ? 'CHOSEN' : 'REJECTED'}</span><b>${title}</b>${note}</figcaption>
+              </figure>`;
+            })
+            .join('')}</div>`;
+        root.append(el);
+      });
+      const text = document.createElement('section');
+      text.className = 'text-only';
+      text.innerHTML = `<h2><small>${String(SECTIONS.length).padStart(2, '0')}</small>Earlier decisions, without pictures</h2>
+        <p class="decision">Made in <code>mockups/portrait.html</code>, before the staff rounds.</p>
+        <ul>${TEXT_ONLY.map((t) => `<li>${t}</li>`).join('')}</ul>`;
+      root.append(text);
+    </script>
+  </body>
+</html>

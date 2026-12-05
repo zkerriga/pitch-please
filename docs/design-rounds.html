@@ -1,0 +1,1601 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Design rounds</title>
+    <!--
+      Frozen copy of mockups/staff-styles.html: the 5 rounds of staff design options, in Pixel 8a frames (412 × 915).
+      design-decisions.html shows its rejected options from here. Do not change it: play in mockups/ instead.
+      Nothing moves and nothing plays. One file, no imports: open it directly, or through `npm run dev`.
+      The top and bottom blocks are copies of mockups/portrait.html. Only the staff changes.
+    -->
+    <style>
+      :root {
+        font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+        color-scheme: dark;
+        --s: 0.776; /* phone scale: 0.776 is the real size on a 16″ MacBook Pro */
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        padding: 16px 24px 40px;
+        background: #0d0d0f;
+        color: #e8e8e8;
+      }
+      /* ?bare&round=<r>&pick=<n>: only phone n of round r, for design-decisions.html. */
+      body.bare {
+        padding: 0;
+        background: transparent;
+        overflow: hidden;
+      }
+      .bare .bar,
+      .bare figcaption {
+        display: none;
+      }
+
+      /* Page controls: same look as the key buttons */
+
+      .bar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 10px 22px;
+        margin-bottom: 18px;
+      }
+      .bar h1 {
+        margin: 0 8px 0 0;
+        font-size: 20px;
+      }
+      .bar label {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        color: #9a9a9a;
+        font-size: 14px;
+      }
+      .seg {
+        display: inline-flex;
+        gap: 2px;
+        padding: 2px;
+        border-radius: 10px;
+        background: #3a3a3c;
+      }
+      .seg button {
+        min-width: 44px;
+        min-height: 30px;
+        padding: 0 10px;
+        border: 0;
+        border-radius: 8px;
+        background: transparent;
+        color: #f2f2f2;
+        font: inherit;
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      .seg button[aria-pressed='true'] {
+        background: #0a84ff;
+        color: #fff;
+      }
+
+      .grid {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 28px 24px;
+      }
+      figure {
+        margin: 0;
+        width: calc(428px * var(--s));
+      }
+      figcaption {
+        margin-top: 10px;
+        font-size: 13px;
+        line-height: 1.4;
+        color: #9a9a9a;
+      }
+      figcaption b {
+        display: block;
+        font-size: 15px;
+        color: #f2f2f2;
+      }
+      .frame {
+        width: calc(428px * var(--s));
+        height: calc(931px * var(--s));
+      }
+
+      /* Phone */
+
+      .phone {
+        width: 428px;
+        height: 931px;
+        padding: 8px;
+        border-radius: 48px;
+        background: #000;
+        transform: scale(var(--s));
+        transform-origin: 0 0;
+        box-shadow: 0 0 0 1.5px #2b2b2e;
+      }
+      .screen {
+        --bg: #1c1c1e;
+        --fg: #f2f2f2;
+        --muted: #9a9a9a;
+        --panel: #3a3a3c;
+        --accent: #0a84ff;
+        position: relative;
+        width: 412px;
+        height: 915px;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        border-radius: 40px;
+        background: var(--bg);
+        color: var(--fg);
+        user-select: none;
+      }
+      .screen.light {
+        --bg: #efede6;
+        --fg: #1a1a1a;
+        --muted: #6b6b6b;
+        --panel: #dedad0;
+        --accent: #007aff;
+      }
+      .status-bar {
+        height: 40px;
+        flex: none;
+        display: flex;
+        align-items: center;
+        padding: 0 28px;
+        font-size: 14px;
+        font-weight: 600;
+      }
+      .cam {
+        position: absolute;
+        top: 14px;
+        left: 194px;
+        width: 24px;
+        height: 24px;
+        border-radius: 50%;
+        background: #000;
+      }
+      .nav {
+        height: 24px;
+        flex: none;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .nav i {
+        width: 108px;
+        height: 4px;
+        border-radius: 2px;
+        background: var(--fg);
+        opacity: 0.5;
+      }
+
+      /* Copied from portrait.html */
+
+      .controls {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        padding: 8px 12px 4px;
+      }
+      .keys {
+        display: grid;
+        grid-template-columns: repeat(8, 1fr);
+        gap: 2px;
+        padding: 2px;
+        border-radius: 10px;
+        background: var(--panel);
+      }
+      .keys span {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 2px;
+        min-height: 40px;
+        border-radius: 8px;
+        font-size: 17px;
+        font-weight: 600;
+      }
+      .keys .on {
+        background: var(--accent);
+        color: #fff;
+      }
+      .keys .more {
+        color: var(--muted);
+      }
+      .keys .more.on {
+        color: #fff;
+      }
+      .keys svg {
+        width: 14px;
+        height: 14px;
+      }
+      .row {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        min-height: 34px;
+      }
+      .sensitivity {
+        flex: 1;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .slider {
+        position: relative;
+        flex: 1;
+        height: 4px;
+        border-radius: 2px;
+        background: var(--panel);
+      }
+      .slider::before {
+        content: '';
+        position: absolute;
+        inset: 0 50% 0 0;
+        border-radius: 2px;
+        background: var(--accent);
+      }
+      .slider::after {
+        content: '';
+        position: absolute;
+        left: 50%;
+        top: -6px;
+        width: 16px;
+        height: 16px;
+        margin-left: -8px;
+        border-radius: 50%;
+        background: var(--accent);
+      }
+      .meter {
+        width: 40px;
+        height: 8px;
+        border-radius: 4px;
+        background: var(--panel);
+        overflow: hidden;
+      }
+      .meter i {
+        display: block;
+        height: 100%;
+        background: var(--accent);
+      }
+      .staff-box {
+        position: relative;
+        flex: 1;
+        min-height: 0;
+      }
+      .staff-box canvas {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+      }
+      .readout {
+        height: 78px;
+        flex: none;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 0 12px;
+        white-space: nowrap;
+      }
+      .readout .main {
+        width: 100%;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        column-gap: 16px;
+        align-items: center;
+      }
+      .note {
+        justify-self: end;
+        font-size: 46px;
+        font-weight: 700;
+        line-height: 1;
+      }
+      .verdict {
+        justify-self: start;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        line-height: 1.1;
+      }
+      .status {
+        font-size: 20px;
+        font-weight: 600;
+      }
+      .cents {
+        font-size: 16px;
+        color: var(--muted);
+        font-variant-numeric: tabular-nums;
+      }
+      .hz {
+        margin-top: 4px;
+        font-size: 13px;
+        line-height: 1;
+        color: var(--muted);
+        font-variant-numeric: tabular-nums;
+      }
+      .hz.target {
+        justify-self: end;
+      }
+      .hz.played {
+        justify-self: start;
+      }
+      .idle {
+        font-size: 26px;
+        color: var(--muted);
+      }
+
+      /* Round 5: round icon buttons in the bottom corners, and what they open */
+
+      .readout {
+        position: relative;
+      }
+      .corner {
+        position: absolute;
+        top: 50%;
+        width: 44px;
+        height: 44px;
+        margin-top: -22px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 50%;
+        background: var(--panel);
+        color: var(--fg);
+      }
+      .corner.left {
+        left: 12px;
+      }
+      .corner.right {
+        right: 12px;
+      }
+      .corner svg,
+      .level svg {
+        width: 26px;
+        height: 26px;
+      }
+      .corner.on,
+      .level .icon.on {
+        background: var(--accent);
+        color: #fff;
+      }
+      /* Faint while a note sounds, as the key signature. */
+      .playing .corner:not(.on) {
+        opacity: 0.25;
+      }
+      .menu {
+        position: absolute;
+        left: 12px;
+        bottom: calc(50% + 32px);
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      .level {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .level .icon {
+        width: 44px;
+        height: 44px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 50%;
+        background: var(--panel);
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+      }
+      .level .tip {
+        padding: 5px 10px;
+        border-radius: 8px;
+        background: var(--panel);
+        font-size: 14px;
+        font-weight: 600;
+        white-space: nowrap;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+      }
+      .level .tip small {
+        margin-left: 4px;
+        font-size: 13px;
+        font-weight: 500;
+        color: var(--muted);
+      }
+      .scrim {
+        position: absolute;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.35);
+      }
+      .info {
+        position: absolute;
+        z-index: 1;
+        padding: 18px 18px 16px;
+        background: var(--sheet);
+        white-space: normal;
+        text-align: left;
+        font-size: 15px;
+        line-height: 1.4;
+        box-shadow: 0 4px 24px rgba(0, 0, 0, 0.4);
+      }
+      .info.pop {
+        right: 12px;
+        bottom: 104px;
+        width: 300px;
+        border-radius: 16px;
+      }
+      .info.sheet {
+        left: 0;
+        right: 0;
+        bottom: 0;
+        padding-bottom: 40px;
+        border-radius: 22px 22px 0 0;
+      }
+      .info .grab {
+        width: 40px;
+        height: 5px;
+        margin: -8px auto 12px;
+        border-radius: 3px;
+        background: var(--muted);
+        opacity: 0.5;
+      }
+      .info h2 {
+        margin: 0 0 4px;
+        font-size: 20px;
+      }
+      .info p {
+        margin: 0 0 10px;
+        color: var(--muted);
+      }
+      .info ul {
+        margin: 0 0 12px;
+        padding-left: 18px;
+      }
+      .info li {
+        margin-bottom: 4px;
+      }
+      .info .set {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 10px 0;
+        border-top: 1px solid color-mix(in srgb, var(--muted) 30%, transparent);
+      }
+      .info .set .seg2 {
+        display: inline-flex;
+        gap: 2px;
+        padding: 2px;
+        border-radius: 9px;
+        background: var(--panel);
+      }
+      .info .set .seg2 span {
+        padding: 4px 10px;
+        border-radius: 7px;
+        font-size: 14px;
+        font-weight: 600;
+      }
+      .info .set .seg2 .on {
+        background: var(--accent);
+        color: #fff;
+      }
+      .info .link {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding-top: 10px;
+        border-top: 1px solid color-mix(in srgb, var(--muted) 30%, transparent);
+        color: var(--accent);
+        font-weight: 600;
+      }
+      .info .link + .link {
+        border-top: 0;
+      }
+      .info .link small {
+        margin-left: auto;
+        font-weight: 500;
+        color: var(--muted);
+      }
+      .screen {
+        --sheet: #2c2c2e;
+      }
+      .screen.light {
+        --sheet: #fbfaf5;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="bar">
+      <h1>Staff styles</h1>
+      <label>Round <span class="seg" data-name="round"></span></label>
+      <label>Theme <span class="seg" data-name="theme"></span></label>
+      <label>State <span class="seg" data-name="state"></span></label>
+      <label>Key <span class="seg" data-name="key"></span></label>
+      <label>Size <span class="seg" data-name="size"></span></label>
+    </div>
+    <div class="grid" id="grid"></div>
+
+    <script type="module">
+      // ---- Constants (same values as src/staff.ts and portrait.html) ----
+
+      const TRACE_SECONDS = 3;
+      const LOWEST_STEP = 23; // E3
+      const HIGHEST_STEP = 46; // G6
+      const CENTER_STEP = (LOWEST_STEP + HIGHEST_STEP) / 2;
+      const RANGE = (HIGHEST_STEP - LOWEST_STEP) / 2 + 1;
+      const MAX_STRETCH = 1.6;
+      const EDGE = 0.4;
+      const LEDGER = 1.05;
+      const REF_GAP = 3.0;
+      const UNITS = EDGE + 0.7 + 3 * 0.85 + 0.45 + 2.2 + LEDGER + REF_GAP + LEDGER + EDGE;
+      const PAPER = 'rgb(252, 250, 242)';
+      const PAPER_INK = [26, 26, 26];
+      const LETTERS = ['C', 'D', 'E', 'F', 'G', 'A', 'B'];
+
+      // The "in tune" limit in cents. Round 5 changes it with the precision level.
+      let TOL = 5;
+      // Round 5: inside the limit is green. Outside, the color starts at yellow, so a miss never looks green.
+      let STEP = false;
+      function tuningColor(cents, alpha = 1) {
+        const off = Math.abs(cents) - TOL;
+        const t = !STEP
+          ? Math.min(Math.max(off / 40, 0), 1)
+          : off <= 0
+            ? 0
+            : Math.min(0.5 + (0.5 * off) / 35, 1);
+        const h = 0.33 * (1 - t);
+        const s = 0.9;
+        const v = 0.72 + 0.15 * t;
+        const f = (n) => {
+          const k = (n + h * 6) % 6;
+          return Math.round(255 * (v - v * s * Math.max(0, Math.min(k, 4 - k, 1))));
+        };
+        return `rgba(${f(5)}, ${f(3)}, ${f(1)}, ${alpha})`;
+      }
+      const rgba = (c, a) => `rgba(${c[0]}, ${c[1]}, ${c[2]}, ${a})`;
+
+      const THEMES = {
+        dark: { bg: '#1c1c1e', fg: [242, 242, 242], accent: '#0a84ff', card: '#2a2a2d', chip: '#3a3a3c', chipText: '#d0d0d0' },
+        light: { bg: '#efede6', fg: [26, 26, 26], accent: '#007aff', card: '#fbfaf5', chip: '#dedad0', chipText: '#3a3a3a' },
+      };
+
+      // ---- The scene: the same moment for every option ----
+
+      // [accidental, step]: +1 sharp, −1 flat, in the normal treble-clef order.
+      const KEYS = {
+        D: { sig: [[1, 38], [1, 35]], note: { name: 'C♯5', step: 35, hz: 554.37 }, ref: 'D' },
+        'E♭': { sig: [[-1, 34], [-1, 37], [-1, 33]], note: { name: 'B♭4', step: 34, hz: 466.16 }, ref: 'D' },
+        'F♯': {
+          sig: [[1, 38], [1, 35], [1, 39], [1, 36], [1, 33], [1, 37]],
+          note: { name: 'A♯4', step: 33, hz: 466.16 },
+          ref: 'D♯',
+        },
+      };
+      const CENTS = -14;
+
+      function makeScene(keyName, state) {
+        const key = KEYS[keyName];
+        const scene = { key, trace: [], current: null, reference: null, sigOpacity: 1 };
+        if (state === 'idle') {
+          scene.reference = { step: 36, letter: key.ref };
+          return scene;
+        }
+        // A third below, in tune with a little vibrato. A short rest.
+        // Then the note: it starts flat (a scoop), then vibrato around −14¢.
+        for (let i = 180; i >= 0; i--) {
+          const age = i / 60;
+          let step;
+          let cents;
+          if (age > 2.75) {
+            step = key.note.step - 2;
+            cents = 1 + 2.5 * Math.sin(age * 2 * Math.PI * 5.2);
+          } else if (age > 2.6) {
+            continue;
+          } else {
+            const t = 2.6 - age;
+            step = key.note.step;
+            cents = CENTS - 30 * Math.exp(-t / 0.09) + 5 * Math.sin((t - 2.6) * 2 * Math.PI * 5.5) * Math.min(1, t / 0.35);
+          }
+          scene.trace.push({ age, step, cents, position: step + cents / 200 });
+        }
+        const letter = key.note.name.replace(/\d/, '');
+        scene.current = { step: key.note.step, cents: CENTS, position: key.note.step + CENTS / 200, letter };
+        scene.sigOpacity = 0.25;
+        return scene;
+      }
+
+      // ---- Options ----
+      //
+      // surface: paper (full width, as now) | app (the app background) | card (a rounded card, like the key panel)
+      // lines:   current | hair | card
+      // helpers: dashed | dots | ticks | none   (the 2 ledger-line positions above and below the staff)
+      // sig:     current | over (fades, standard order) | stack (a narrow column, grouped by height) | chip (a label)
+      // glyphs:  current | mono (one stroke weight, round ends) | engraved (filled, like printed music)
+      // head:    ellipse | engraved | oval | pill | pill-letter
+      // target:  ring-current | ring | ghost | lane | pill-outline
+      // trace:   dots | line | ribbon | mono | bars
+      // dir:     arrow | thin-arrow | chevron | gauge | none
+
+      const OPTIONS = [
+        {
+          title: '0 · Current',
+          text: 'For comparison. Cream paper, heavy lines, stretched glyphs, dotted trace.',
+          style: { surface: 'paper', lines: 'current', helpers: 'dashed', sig: 'current', glyphs: 'current', head: 'ellipse', target: 'ring-current', trace: 'dots', dir: 'arrow' },
+        },
+        {
+          title: '1 · Hairline',
+          text: 'No paper: the staff is on the app background, like the controls. Thin lines. One smooth trace line. Small monoline accidentals in a narrow column. A chevron points the way.',
+          style: { surface: 'app', lines: 'hair', helpers: 'dots', sig: 'stack', glyphs: 'mono', head: 'oval', target: 'ring', trace: 'line', dir: 'chevron' },
+        },
+        {
+          title: '2 · Lane',
+          text: 'The target note gets a soft lane across the staff. Stay inside it. The note is a pill, the same shape as the buttons. No arrow: the lane shows the direction.',
+          style: { surface: 'app', lines: 'hair', helpers: 'none', sig: 'stack', glyphs: 'mono', head: 'pill', target: 'lane', trace: 'line', dir: 'none' },
+        },
+        {
+          title: '3 · Engraved card',
+          text: 'Real sheet music, made neat. The staff sits on a rounded card, like the key panel. Printed-style accidentals in the normal order, faint while you play. Soft wide trace.',
+          style: { surface: 'card', lines: 'card', helpers: 'ticks', sig: 'over', glyphs: 'engraved', head: 'engraved', target: 'ghost', trace: 'ribbon', dir: 'thin-arrow' },
+        },
+        {
+          title: '4 · Piano roll',
+          text: 'The trace is a bar for each note you held, like a piano roll. The note name is in the note. The key shows as a label, not on the staff.',
+          style: { surface: 'app', lines: 'hair', helpers: 'dots', sig: 'chip', glyphs: 'mono', head: 'pill-letter', target: 'pill-outline', trace: 'bars', dir: 'chevron' },
+        },
+        {
+          title: '5 · Calm',
+          text: 'Only the played note has color. The trace is a thin gray line. Engraved accidentals in a narrow column. The quietest option.',
+          style: { surface: 'app', lines: 'hair', helpers: 'none', sig: 'stack', glyphs: 'engraved', head: 'engraved', target: 'ring', trace: 'mono', dir: 'thin-arrow' },
+        },
+        {
+          title: '6 · Gauge',
+          text: 'Like option 1, but a small tuner gauge next to the note replaces the arrow. The bar grows from the center: longer = more off.',
+          style: { surface: 'app', lines: 'hair', helpers: 'ticks', sig: 'stack', glyphs: 'mono', head: 'oval', target: 'ring', trace: 'line', dir: 'gauge' },
+        },
+      ];
+
+      // Round 2: the dark Hairline base (option 1) with the trace, the dotted helper lines and the chevron.
+      // Only the key signature changes.
+      const BASE = { surface: 'app', lines: 'hair', helpers: 'dots', glyphs: 'mono', head: 'oval', target: 'ring', trace: 'line', dir: 'chevron' };
+      const ROUND_2 = [
+        {
+          title: 'A · Key on the staff',
+          text: 'The key signature in the normal order, like on paper. No clef. It fades while you play, and the trace goes over it.',
+          style: { ...BASE, sig: 'normal' },
+        },
+        {
+          title: 'B · Clef and key on the staff',
+          text: 'As A, with a treble clef. The most like paper, but it uses the most width. Both fade while you play.',
+          style: { ...BASE, sig: 'clef' },
+        },
+        {
+          title: 'C · Key card',
+          text: 'A small staff with the clef and the key in the corner. You look at it once, when you choose the key. The main staff is free for the trace.',
+          style: { ...BASE, sig: 'card' },
+        },
+        {
+          title: 'D · Key card + note accidental',
+          text: 'As C. When the key changes the played note, a ♯ or ♭ shows next to it. It tells you why the note sits higher or lower than the plain note.',
+          style: { ...BASE, sig: 'card', noteAcc: true },
+        },
+        {
+          title: 'E · Key on the staff + note accidental',
+          text: 'As A, with the accidental next to the played note.',
+          style: { ...BASE, sig: 'normal', noteAcc: true },
+        },
+      ];
+      // Round 3: the key signature stays on the staff. Clear when no note sounds, barely visible while you play,
+      // except the accidental of the note that you play now. The trace is a row of equal dots.
+      const BASE_3 = { ...BASE, sig: 'normal', sigActive: true, trace: 'beads' };
+      const ROUND_3 = [
+        {
+          title: 'A · Active accidental',
+          text: 'While you play, the key signature is almost invisible. Only the accidental of the played note stays clear: here the ♯ on the C line.',
+          style: { ...BASE_3 },
+        },
+        {
+          title: 'B · Active + accidental before the note',
+          text: 'As A, and the accidental also shows before the note, as on paper. The trace stops before it, so they do not overlap.',
+          style: { ...BASE_3, noteAcc: 'left-gap' },
+        },
+        {
+          title: 'C · Active + accidental after the note',
+          text: 'As A, and the accidental shows after the note, in the free space. Not the paper order, but the trace runs into the note without a gap.',
+          style: { ...BASE_3, noteAcc: 'right' },
+        },
+      ];
+      // Round 4: option A of round 3, with a tighter key signature. In the normal order, each accidental
+      // is at least 3 steps from the one before it, so they can come closer without touching.
+      const BASE_4 = { ...BASE, sig: 'compact', trace: 'beads' };
+      const ROUND_4 = [
+        {
+          title: 'A · Tightest, trace under',
+          text: 'Accidentals 0.28 line spaces apart: they overlap side by side, but not up and down. The trace goes under them.',
+          style: { ...BASE_4, sigStep: 0.28, order: 'under' },
+        },
+        {
+          title: 'B · Compact, trace under',
+          text: 'A little more space: 0.4 line spaces apart. The trace goes under them.',
+          style: { ...BASE_4, sigStep: 0.4, order: 'under' },
+        },
+        {
+          title: 'C · Tightest, trace over',
+          text: 'As A, but the trace goes over the accidentals. Each dot cuts a thin gap in the accidental, so the dot stays clear.',
+          style: { ...BASE_4, sigStep: 0.28, order: 'over' },
+        },
+        {
+          title: 'D · Compact, trace over',
+          text: 'As B, with the trace over the accidentals.',
+          style: { ...BASE_4, sigStep: 0.4, order: 'over' },
+        },
+      ];
+      // Round 5: round 4 option B, with a precision button (left) and an info button (right) in the bottom block.
+      const LEVELS = [
+        { id: 'max', name: 'Max', cents: 5 },
+        { id: 'good', name: 'Good', cents: 10 },
+        { id: 'ok', name: 'Ok', cents: 20 },
+      ];
+      const B4 = ROUND_4[1].style;
+      const ROUND_5 = [
+        {
+          title: 'A · Closed',
+          text: 'Precision on the left, info on the right. Clear when no note sounds, faint while you play (switch State to compare). The icon shows the chosen level: here Good, ±10¢.',
+          style: B4,
+          ui: { level: 'good', icons: 'bull' },
+        },
+        {
+          title: 'B · Precision open: smaller bull',
+          text: 'Tap the left button. Three levels open above it, each with a short label. The smaller the center, the harder the level. Tap one to choose it and close.',
+          style: B4,
+          ui: { level: 'good', icons: 'bull', open: 'precision' },
+        },
+        {
+          title: 'C · Precision open: more rings',
+          text: 'Same menu, other icons: one ring for Ok, two for Good, three for Max.',
+          style: B4,
+          ui: { level: 'good', icons: 'rings', open: 'precision' },
+        },
+        {
+          title: 'D · Level Ok chosen',
+          text: 'The same −14¢ is now inside ±20¢: the note is green, "in tune", and the chevron is gone.',
+          style: B4,
+          ui: { level: 'ok', icons: 'bull' },
+        },
+        {
+          title: 'E · Info: popover',
+          text: 'Tap the right button. A card opens above it, like the precision menu. Short facts, and links to a feedback form and the source code.',
+          style: B4,
+          ui: { level: 'good', icons: 'bull', open: 'info-pop' },
+        },
+        {
+          title: 'F · Info: bottom sheet',
+          text: 'The same content in a sheet from the bottom, with a dim background. More room for settings later.',
+          style: B4,
+          ui: { level: 'good', icons: 'bull', open: 'info-sheet' },
+        },
+      ];
+      const ROUNDS = { 1: OPTIONS, 2: ROUND_2, 3: ROUND_3, 4: ROUND_4, 5: ROUND_5 };
+
+      // The accidental that the key gives to a step: +1, −1, or 0.
+      function keyAccidental(key, step) {
+        return key.sig.find(([, s]) => s % 7 === step % 7)?.[0] ?? 0;
+      }
+
+      // ---- Layout ----
+
+      function makeLayout(W, H, st) {
+        const pad = st.surface === 'card' ? 10 : 0;
+        const w = W - 2 * pad;
+        const h = H - 2 * pad;
+        const u = Math.min(h / RANGE, w / UNITS);
+        const sp = Math.min(h / RANGE, u * MAX_STRETCH);
+        const L = { W, H, pad, w, h, u, sp };
+        L.left = pad + EDGE * u;
+        L.right = pad + w - EDGE * u;
+        L.refX = L.right - LEDGER * u;
+        L.noteX = L.refX - REF_GAP * u;
+        L.y = (step) => pad + h / 2 - ((step - CENTER_STEP) * sp) / 2;
+        return L;
+      }
+
+      // ---- Glyphs ----
+
+      function at(ctx, x, y, sx, sy, draw) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.scale(sx, sy);
+        draw();
+        ctx.restore();
+      }
+      function seg(ctx, x0, y0, x1, y1) {
+        ctx.beginPath();
+        ctx.moveTo(x0, y0);
+        ctx.lineTo(x1, y1);
+        ctx.stroke();
+      }
+
+      // As in portrait.html: x in u, y in line spacings, so glyphs stretch on tall staffs.
+      function sharpCurrent(ctx, L, x, y, color, size) {
+        at(ctx, x, y, L.u * size, L.sp * size, () => {
+          ctx.strokeStyle = color;
+          ctx.lineWidth = 0.1;
+          seg(ctx, -0.2, -1.1, -0.2, 1.4);
+          seg(ctx, 0.2, -1.4, 0.2, 1.1);
+          ctx.lineWidth = 0.26;
+          seg(ctx, -0.45, -0.25, 0.45, -0.55);
+          seg(ctx, -0.45, 0.55, 0.45, 0.25);
+        });
+      }
+      function flatCurrent(ctx, L, x, y, color, size) {
+        at(ctx, x, y, L.u * size, L.sp * size, () => {
+          ctx.strokeStyle = color;
+          ctx.lineWidth = 0.1;
+          seg(ctx, -0.3, -2.1, -0.3, 0.6);
+          ctx.lineWidth = 0.16;
+          ctx.lineJoin = 'round';
+          ctx.beginPath();
+          ctx.moveTo(-0.3, 0.0);
+          ctx.bezierCurveTo(0.0, -0.5, 0.75, -0.45, 0.45, 0.05);
+          ctx.bezierCurveTo(0.3, 0.3, 0.0, 0.45, -0.3, 0.55);
+          ctx.stroke();
+        });
+      }
+
+      // Monoline: one stroke weight and round ends, like the chevron icon. Same scale on x and y.
+      function sharpMono(ctx, x, y, k, color, width = 0.15) {
+        at(ctx, x, y, k, k, () => {
+          ctx.strokeStyle = color;
+          ctx.lineWidth = width;
+          ctx.lineCap = 'round';
+          // One path and one stroke: the crossings are not darker than the rest.
+          ctx.beginPath();
+          ctx.moveTo(-0.22, -1.0);
+          ctx.lineTo(-0.22, 1.15);
+          ctx.moveTo(0.22, -1.15);
+          ctx.lineTo(0.22, 1.0);
+          ctx.moveTo(-0.5, -0.28);
+          ctx.lineTo(0.5, -0.5);
+          ctx.moveTo(-0.5, 0.5);
+          ctx.lineTo(0.5, 0.28);
+          ctx.stroke();
+        });
+      }
+      function flatMono(ctx, x, y, k, color, width = 0.15) {
+        at(ctx, x, y, k, k, () => {
+          ctx.strokeStyle = color;
+          ctx.lineWidth = width;
+          ctx.lineCap = 'round';
+          ctx.lineJoin = 'round';
+          ctx.beginPath();
+          ctx.moveTo(-0.3, -1.8);
+          ctx.lineTo(-0.3, 0.55);
+          ctx.bezierCurveTo(0.1, 0.35, 0.6, 0.05, 0.45, -0.22);
+          ctx.bezierCurveTo(0.3, -0.5, -0.05, -0.35, -0.3, -0.05);
+          ctx.stroke();
+        });
+      }
+
+      // Engraved: thin verticals, thick slanted beams, filled bowl. Same scale on x and y.
+      function sharpEngraved(ctx, x, y, k, color) {
+        at(ctx, x, y, k, k, () => {
+          ctx.strokeStyle = color;
+          ctx.fillStyle = color;
+          ctx.lineWidth = 0.09;
+          seg(ctx, -0.2, -1.15, -0.2, 1.4);
+          seg(ctx, 0.2, -1.4, 0.2, 1.15);
+          for (const yc of [-0.42, 0.42]) {
+            ctx.beginPath();
+            ctx.moveTo(-0.45, yc + 0.16 - 0.13);
+            ctx.lineTo(0.45, yc - 0.16 - 0.13);
+            ctx.lineTo(0.45, yc - 0.16 + 0.13);
+            ctx.lineTo(-0.45, yc + 0.16 + 0.13);
+            ctx.closePath();
+            ctx.fill();
+          }
+        });
+      }
+      function flatEngraved(ctx, x, y, k, color) {
+        at(ctx, x, y, k, k, () => {
+          ctx.strokeStyle = color;
+          ctx.fillStyle = color;
+          ctx.lineWidth = 0.09;
+          seg(ctx, -0.34, -1.75, -0.34, 0.52);
+          const p = new Path2D();
+          p.moveTo(-0.38, 0.52);
+          p.bezierCurveTo(0.15, 0.3, 0.62, 0.0, 0.5, -0.3);
+          p.bezierCurveTo(0.4, -0.58, 0.0, -0.5, -0.38, -0.12);
+          p.closePath();
+          p.moveTo(-0.3, 0.3);
+          p.bezierCurveTo(0.05, 0.15, 0.36, -0.05, 0.3, -0.24);
+          p.bezierCurveTo(0.24, -0.4, 0.0, -0.33, -0.3, -0.04);
+          p.closePath();
+          ctx.fill(p, 'evenodd');
+        });
+      }
+
+      function accidental(ctx, L, st, sym, x, color, k) {
+        const [acc, step] = sym;
+        const y = L.y(step);
+        if (st.glyphs === 'current') (acc > 0 ? sharpCurrent : flatCurrent)(ctx, L, x, y, color, 0.7);
+        else if (st.glyphs === 'mono') (acc > 0 ? sharpMono : flatMono)(ctx, x, y, k, color);
+        else (acc > 0 ? sharpEngraved : flatEngraved)(ctx, x, y, k, color);
+      }
+
+      // ---- Key signature. Returns where the trace starts. ----
+
+      function drawSignature(ctx, L, st, scene, ink, theme) {
+        const sig = scene.key.sig;
+        const { u, sp } = L;
+        if (st.sig === 'current') {
+          ctx.globalAlpha = scene.sigOpacity;
+          sig.forEach((s, i) => accidental(ctx, L, st, s, L.left + 0.45 * u + i * 0.55 * u, rgba(ink, 1)));
+          ctx.globalAlpha = 1;
+          return L.left;
+        }
+        if (st.sig === 'over') {
+          ctx.globalAlpha = scene.sigOpacity;
+          sig.forEach((s, i) => accidental(ctx, L, st, s, L.left + 0.4 * sp + i * 0.6 * sp, rgba(ink, 0.85), 0.62 * sp));
+          ctx.globalAlpha = 1;
+          return L.left;
+        }
+        if (st.sig === 'stack') {
+          // Each column has symbols at least 3 steps apart, so they do not touch.
+          const sorted = [...sig].sort((a, b) => a[1] - b[1]);
+          const gap = 3;
+          const cols = [];
+          for (const s of sorted) {
+            let c = cols.findIndex((col) => s[1] - col[col.length - 1][1] >= gap);
+            if (c < 0) c = cols.push([]) - 1;
+            cols[c].push(s);
+          }
+          const colW = 0.5 * sp;
+          const k = st.glyphs === 'engraved' ? 0.4 * sp : 0.44 * sp;
+          cols.forEach((col, i) => {
+            for (const s of col) accidental(ctx, L, st, s, L.left + 0.3 * sp + i * colW, rgba(ink, 0.6), k);
+          });
+          return L.left + 0.3 * sp + (cols.length - 1) * colW + 0.5 * sp;
+        }
+        if (st.sig === 'normal' || st.sig === 'clef') {
+          ctx.globalAlpha = scene.sigOpacity;
+          let x = L.left + 0.45 * sp;
+          if (st.sig === 'clef') {
+            drawClef(ctx, L.left + 0.95 * sp, L.y(32), 0.9 * sp, rgba(ink, 0.85));
+            x += 1.75 * sp;
+          }
+          sig.forEach((s, i) => {
+            if (st.sigActive) {
+              // Idle: clear. Playing: faint, but the accidental of the played note is clear.
+              const active = scene.current && s[1] % 7 === scene.current.step % 7;
+              ctx.globalAlpha = !scene.current ? 0.85 : active ? 0.95 : 0.14;
+            }
+            accidental(ctx, L, st, s, x + i * 0.55 * sp, rgba(ink, 0.8), 0.48 * sp);
+          });
+          ctx.globalAlpha = 1;
+          return L.left;
+        }
+        if (st.sig === 'card') {
+          // A small staff with spacing m, on the key-panel color.
+          const m = 11;
+          const x0 = L.left;
+          const y0 = L.pad + 10;
+          const w = 8 + 2.1 * m + sig.length * 1.0 * m + 14;
+          const h = 7.9 * m + 10;
+          const my = (step) => y0 + 5 + 4.9 * m - ((step - 32) * m) / 2;
+          ctx.fillStyle = theme.chip;
+          ctx.beginPath();
+          ctx.roundRect(x0, y0, w, h, 10);
+          ctx.fill();
+          ctx.strokeStyle = rgba(ink, 0.45);
+          ctx.lineWidth = 1;
+          for (let s = 30; s <= 38; s += 2) seg(ctx, x0 + 6, my(s), x0 + w - 6, my(s));
+          drawClef(ctx, x0 + 8 + 0.95 * m, my(32), m, rgba(ink, 0.9));
+          sig.forEach(([acc, step], i) => {
+            const x = x0 + 8 + 2.1 * m + 0.5 * m + i * 1.0 * m;
+            (acc > 0 ? sharpMono : flatMono)(ctx, x, my(step), m, rgba(ink, 0.9));
+          });
+          return L.left;
+        }
+        if (st.sig === 'chip') {
+          const label = sig.map(([acc, step]) => LETTERS[step % 7] + (acc > 0 ? '♯' : '♭')).join('  ');
+          ctx.font = '600 15px system-ui, -apple-system, sans-serif';
+          const w = ctx.measureText(label).width + 22;
+          const x = L.left;
+          const y = L.pad + 12;
+          ctx.fillStyle = theme.chip;
+          ctx.beginPath();
+          ctx.roundRect(x, y, w, 28, 8);
+          ctx.fill();
+          ctx.fillStyle = theme.chipText;
+          ctx.textBaseline = 'middle';
+          ctx.fillText(label, x + 11, y + 14.5);
+          return L.left;
+        }
+        return L.left;
+      }
+
+      // Same path as drawClef in src/staff.ts. Units: one staff spacing (k).
+      function drawClef(ctx, x, y, k, color) {
+        at(ctx, x, y, k, k, () => {
+          ctx.strokeStyle = color;
+          ctx.fillStyle = color;
+          ctx.lineCap = 'round';
+          ctx.lineJoin = 'round';
+          ctx.lineWidth = 0.17;
+          ctx.beginPath();
+          ctx.moveTo(-0.55, 2.1);
+          ctx.bezierCurveTo(-0.45, 2.75, 0.25, 2.65, 0.25, 1.9);
+          ctx.lineTo(0.1, -3.2);
+          ctx.bezierCurveTo(0.05, -4.0, 0.25, -4.6, 0.45, -4.65);
+          ctx.bezierCurveTo(0.75, -4.6, 0.85, -4.0, 0.6, -3.5);
+          ctx.bezierCurveTo(0.3, -3.0, -0.9, -2.2, -0.95, -0.4);
+          ctx.bezierCurveTo(-1.0, 0.6, -0.4, 1.1, 0.15, 1.05);
+          ctx.bezierCurveTo(0.7, 1.0, 0.95, 0.5, 0.9, 0.0);
+          ctx.bezierCurveTo(0.85, -0.6, 0.3, -0.95, -0.1, -0.85);
+          ctx.bezierCurveTo(-0.55, -0.7, -0.65, -0.05, -0.2, 0.25);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.arc(-0.55, 2.1, 0.3, 0, 2 * Math.PI);
+          ctx.fill();
+        });
+      }
+
+      // ---- Notes ----
+
+      function headPath(L, st, x, y) {
+        const { u, sp } = L;
+        const p = new Path2D();
+        switch (st.head) {
+          case 'ellipse': {
+            const unit = new Path2D();
+            unit.ellipse(0, 0, 0.68, 0.47, (-20 * Math.PI) / 180, 0, 2 * Math.PI);
+            p.addPath(unit, new DOMMatrix().translate(x, y).scale(u, sp));
+            break;
+          }
+          case 'engraved':
+            p.ellipse(x, y, 0.6 * sp, 0.4 * sp, (-20 * Math.PI) / 180, 0, 2 * Math.PI);
+            break;
+          case 'oval':
+            p.ellipse(x, y, 0.56 * sp, 0.44 * sp, 0, 0, 2 * Math.PI);
+            break;
+          default: // pill, pill-letter
+            p.roundRect(x - 0.66 * sp, y - 0.42 * sp, 1.32 * sp, 0.84 * sp, 0.42 * sp);
+        }
+        return p;
+      }
+
+      function ledgerLines(ctx, L, x, step, color, width) {
+        const half = LEDGER * L.u;
+        ctx.strokeStyle = color;
+        ctx.lineWidth = width;
+        for (let s = 28; s >= step; s -= 2) seg(ctx, x - half, L.y(s), x + half, L.y(s));
+        for (let s = 40; s <= step; s += 2) seg(ctx, x - half, L.y(s), x + half, L.y(s));
+      }
+
+      function letterIn(ctx, L, x, y, text) {
+        ctx.fillStyle = '#fff';
+        ctx.font = `700 ${Math.round(0.52 * L.sp)}px system-ui, -apple-system, sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(text, x, y + 1);
+        ctx.textAlign = 'start';
+      }
+
+      // ---- Trace ----
+      // Drawn opaque on a second canvas, then faded to the left with one gradient.
+      // So overlapping pieces do not make darker beads.
+
+      // Equal dots. Each dot is the mean pitch of a short time slice, so vibrato and noise do not show.
+      function beadList(L, scene, traceStart, traceEnd = Infinity) {
+        const width = L.noteX - traceStart;
+        const r = Math.max(2.5, 0.085 * L.sp);
+        const slice = ((3.4 * r) / width) * TRACE_SECONDS;
+        const slices = new Map();
+        for (const p of scene.trace) {
+          const i = Math.floor(p.age / slice);
+          if (!slices.has(i)) slices.set(i, []);
+          slices.get(i).push(p);
+        }
+        const beads = [];
+        for (const [i, ps] of slices) {
+          const age = (i + 0.5) * slice;
+          const x = L.noteX - (age / TRACE_SECONDS) * width;
+          if (x > traceEnd) continue;
+          const pos = ps.reduce((a, p) => a + p.position, 0) / ps.length;
+          const cents = ps.reduce((a, p) => a + p.cents, 0) / ps.length;
+          beads.push({ x, y: L.y(pos), r, color: tuningColor(cents), alpha: 0.95 * (1 - 0.85 * (age / TRACE_SECONDS)) });
+        }
+        return beads;
+      }
+
+      // Round 4. Each accidental is drawn opaque on its own layer, then put on the staff with its opacity,
+      // so overlaps (inside a glyph and between glyphs) are not darker.
+      // order 'under': the trace is under the accidentals. 'over': the trace is on top, and the accidentals
+      // have a small cut-out around each dot.
+      function drawCompact(ctx, L, st, scene, ink) {
+        const { sp } = L;
+        const beads = beadList(L, scene, L.left);
+        const drawBeads = () => {
+          for (const b of beads) {
+            ctx.globalAlpha = b.alpha;
+            ctx.fillStyle = b.color;
+            ctx.beginPath();
+            ctx.arc(b.x, b.y, b.r, 0, 2 * Math.PI);
+            ctx.fill();
+          }
+          ctx.globalAlpha = 1;
+        };
+        if (st.order === 'under') drawBeads();
+        const m = ctx.getTransform();
+        scene.key.sig.forEach((s, i) => {
+          const layer = document.createElement('canvas');
+          layer.width = ctx.canvas.width;
+          layer.height = ctx.canvas.height;
+          const lc = layer.getContext('2d');
+          lc.setTransform(m);
+          const x = L.left + 0.45 * sp + i * st.sigStep * sp;
+          (s[0] > 0 ? sharpMono : flatMono)(lc, x, L.y(s[1]), 0.48 * sp, rgba(ink, 1));
+          if (st.order === 'over') {
+            lc.globalCompositeOperation = 'destination-out';
+            for (const b of beads) {
+              lc.beginPath();
+              lc.arc(b.x, b.y, b.r + 2.5, 0, 2 * Math.PI);
+              lc.fill();
+            }
+          }
+          const active = scene.current && s[1] % 7 === scene.current.step % 7;
+          ctx.save();
+          ctx.setTransform(1, 0, 0, 1, 0, 0);
+          ctx.globalAlpha = 0.8 * (!scene.current ? 0.95 : active ? 1 : 0.17);
+          ctx.drawImage(layer, 0, 0);
+          ctx.restore();
+        });
+        if (st.order === 'over') drawBeads();
+      }
+
+      function drawTrace(ctx, L, st, scene, ink, traceStart, traceEnd = Infinity) {
+        const points = scene.trace;
+        if (!points.length) return;
+        const { u, sp } = L;
+        const width = L.noteX - traceStart;
+        const X = (p) => L.noteX - (p.age / TRACE_SECONDS) * width;
+
+        if (st.trace === 'beads') {
+          for (const b of beadList(L, scene, traceStart, traceEnd)) {
+            ctx.globalAlpha = b.alpha;
+            ctx.fillStyle = b.color;
+            ctx.beginPath();
+            ctx.arc(b.x, b.y, b.r, 0, 2 * Math.PI);
+            ctx.fill();
+          }
+          ctx.globalAlpha = 1;
+          return;
+        }
+        if (st.trace === 'dots') {
+          for (const p of points) {
+            const t = p.age / TRACE_SECONDS;
+            ctx.globalAlpha = 0.6 * Math.max(0, 1 - t);
+            ctx.fillStyle = tuningColor(p.cents);
+            ctx.beginPath();
+            ctx.arc(X(p), L.y(p.position), u * 0.14, 0, 2 * Math.PI);
+            ctx.fill();
+          }
+          ctx.globalAlpha = 1;
+          return;
+        }
+
+        const off = document.createElement('canvas');
+        off.width = ctx.canvas.width;
+        off.height = ctx.canvas.height;
+        const o = off.getContext('2d');
+        o.setTransform(ctx.getTransform());
+        o.lineCap = 'round';
+        o.lineJoin = 'round';
+
+        let alpha = 0.9;
+        if (st.trace === 'bars') {
+          // One bar for each held note, at its mean pitch.
+          const groups = [];
+          for (const p of points) {
+            const g = groups[groups.length - 1];
+            if (g && g.step === p.step && g.last.age - p.age < 0.05) {
+              g.points.push(p);
+              g.last = p;
+            } else groups.push({ step: p.step, points: [p], last: p });
+          }
+          alpha = 0.55;
+          const h = 0.5 * sp;
+          for (const g of groups) {
+            const pos = g.points.reduce((a, p) => a + p.position, 0) / g.points.length;
+            const cents = g.points.reduce((a, p) => a + p.cents, 0) / g.points.length;
+            const x0 = X(g.points[0]);
+            const x1 = X(g.last);
+            o.fillStyle = tuningColor(cents);
+            o.beginPath();
+            o.roundRect(x0, L.y(pos) - h / 2, x1 - x0, h, h / 2);
+            o.fill();
+          }
+        } else {
+          let lw = Math.max(2, sp * 0.055);
+          if (st.trace === 'ribbon') {
+            lw = sp * 0.34;
+            alpha = 0.32;
+          }
+          if (st.trace === 'mono') {
+            lw = Math.max(1.5, sp * 0.045);
+            alpha = 0.4;
+          }
+          o.lineWidth = lw;
+          for (let i = 1; i < points.length; i++) {
+            const a = points[i - 1];
+            const b = points[i];
+            if (a.age - b.age > 0.05) continue;
+            o.strokeStyle = st.trace === 'mono' ? rgba(ink, 1) : tuningColor(b.cents);
+            seg(o, X(a), L.y(a.position), X(b), L.y(b.position));
+          }
+        }
+
+        o.setTransform(1, 0, 0, 1, 0, 0);
+        o.globalCompositeOperation = 'destination-in';
+        const m = ctx.getTransform();
+        const g = o.createLinearGradient(traceStart * m.a, 0, L.noteX * m.a, 0);
+        g.addColorStop(0, 'rgba(0,0,0,0)');
+        g.addColorStop(0.3, 'rgba(0,0,0,0.65)');
+        g.addColorStop(1, 'rgba(0,0,0,1)');
+        o.fillStyle = g;
+        o.fillRect(0, 0, off.width, off.height);
+
+        ctx.save();
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.globalAlpha = alpha;
+        ctx.drawImage(off, 0, 0);
+        ctx.restore();
+      }
+
+      // ---- Direction hints ----
+
+      function drawDirection(ctx, L, st, current) {
+        const { u, sp } = L;
+        const cents = current.cents;
+        const color = tuningColor(cents);
+        const y = L.y(current.position);
+        const yT = L.y(current.step);
+        const dir = cents < 0 ? -1 : 1; // −1: play higher, the hint points up
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        if (st.dir === 'gauge') {
+          // A vertical bar centered on the target pitch. ±50¢ is the full height.
+          const x = L.noteX + 1.55 * u;
+          const hh = 1.25 * sp;
+          const w = 0.24 * sp;
+          ctx.fillStyle = 'rgba(128,128,128,0.18)';
+          ctx.beginPath();
+          ctx.roundRect(x - w / 2, yT - hh, w, 2 * hh, w / 2);
+          ctx.fill();
+          const zone = (5 / 50) * hh;
+          ctx.fillStyle = 'rgba(128,128,128,0.35)';
+          ctx.fillRect(x - w / 2, yT - zone, w, 2 * zone);
+          const yc = yT - (cents / 50) * hh;
+          ctx.fillStyle = color;
+          ctx.beginPath();
+          ctx.roundRect(x - w / 2, Math.min(yT, yc), w, Math.abs(yc - yT), w / 2);
+          ctx.fill();
+          ctx.beginPath();
+          ctx.arc(x, yc, w * 0.85, 0, 2 * Math.PI);
+          ctx.fill();
+          return;
+        }
+        if (Math.abs(cents) <= TOL) return;
+        ctx.strokeStyle = color;
+        if (st.dir === 'arrow' || st.dir === 'thin-arrow') {
+          const x = L.noteX + u * (st.dir === 'arrow' ? 1.4 : 1.3);
+          const tipY = y + dir * sp * 0.9;
+          ctx.lineWidth = u * (st.dir === 'arrow' ? 0.12 : 0.07);
+          const arm = st.dir === 'arrow' ? 0.3 : 0.24;
+          ctx.beginPath();
+          ctx.moveTo(x, y);
+          ctx.lineTo(x, tipY);
+          ctx.moveTo(x - u * arm, tipY - dir * sp * arm);
+          ctx.lineTo(x, tipY);
+          ctx.lineTo(x + u * arm, tipY - dir * sp * arm);
+          ctx.stroke();
+        } else if (st.dir === 'chevron') {
+          const tipY = y + dir * sp * 0.95;
+          const a = 0.3 * sp;
+          ctx.lineWidth = Math.max(2.5, sp * 0.07);
+          ctx.beginPath();
+          ctx.moveTo(L.noteX - a, tipY - dir * a * 0.7);
+          ctx.lineTo(L.noteX, tipY);
+          ctx.lineTo(L.noteX + a, tipY - dir * a * 0.7);
+          ctx.stroke();
+        }
+      }
+
+      // ---- Staff ----
+
+      function drawStaff(ctx, L, st, scene, theme) {
+        const { u, sp } = L;
+        const ink = st.surface === 'paper' ? PAPER_INK : theme.fg;
+        const accent = st.surface === 'paper' ? 'rgb(0, 122, 255)' : theme.accent;
+
+        if (st.surface === 'paper') {
+          ctx.fillStyle = PAPER;
+          ctx.fillRect(0, 0, L.W, L.H);
+        } else if (st.surface === 'card') {
+          ctx.fillStyle = theme.card;
+          ctx.beginPath();
+          ctx.roundRect(L.pad, L.pad, L.w, L.h, 16);
+          ctx.fill();
+        }
+
+        // Ledger-line positions.
+        const helperSteps = [26, 28, 40, 42];
+        if (st.helpers === 'dashed') {
+          ctx.strokeStyle = rgba(ink, 0.13);
+          ctx.lineWidth = Math.max(1, sp * 0.06);
+          ctx.setLineDash([u * 0.5, u * 0.35]);
+          for (const s of helperSteps) seg(ctx, L.left, L.y(s), L.right, L.y(s));
+          ctx.setLineDash([]);
+        } else if (st.helpers === 'dots') {
+          ctx.strokeStyle = rgba(ink, 0.22);
+          ctx.lineWidth = 2;
+          ctx.lineCap = 'round';
+          ctx.setLineDash([0, 9]);
+          for (const s of helperSteps) seg(ctx, L.left, L.y(s), L.right, L.y(s));
+          ctx.setLineDash([]);
+          ctx.lineCap = 'butt';
+        } else if (st.helpers === 'ticks') {
+          ctx.strokeStyle = rgba(ink, 0.3);
+          ctx.lineWidth = 1.5;
+          ctx.lineCap = 'round';
+          for (const s of helperSteps) {
+            seg(ctx, L.left, L.y(s), L.left + 0.4 * u, L.y(s));
+            seg(ctx, L.right - 0.4 * u, L.y(s), L.right, L.y(s));
+          }
+          ctx.lineCap = 'butt';
+        }
+
+        // Staff lines.
+        if (st.lines === 'current') {
+          ctx.strokeStyle = rgba(ink, 1);
+          ctx.lineWidth = Math.max(1, sp * 0.07);
+        } else if (st.lines === 'hair') {
+          ctx.strokeStyle = rgba(ink, 0.42);
+          ctx.lineWidth = 1.5;
+        } else {
+          ctx.strokeStyle = rgba(ink, 0.6);
+          ctx.lineWidth = 1.4;
+        }
+        for (let s = 30; s <= 38; s += 2) seg(ctx, L.left, L.y(s), L.right, L.y(s));
+
+        const traceStart = st.sig === 'compact' ? L.left : drawSignature(ctx, L, st, scene, ink, theme);
+        if (st.sig === 'compact') drawCompact(ctx, L, st, scene, ink);
+        const current = scene.current;
+
+        // The lane goes under the trace.
+        if (current && st.target === 'lane') {
+          const y = L.y(current.step);
+          const h = 0.72 * sp;
+          ctx.fillStyle = tuningColor(current.cents, 0.16);
+          ctx.beginPath();
+          ctx.roundRect(traceStart, y - h / 2, L.noteX + 0.9 * sp - traceStart, h, h / 2);
+          ctx.fill();
+        }
+
+        const noteAcc = current && st.noteAcc ? keyAccidental(scene.key, current.step) : 0;
+        const traceEnd = noteAcc && st.noteAcc === 'left-gap' ? L.noteX - 1.5 * sp : Infinity;
+        if (st.sig !== 'compact') drawTrace(ctx, L, st, scene, ink, traceStart, traceEnd);
+
+        // Reference note (tapped).
+        if (scene.reference) {
+          const r = scene.reference;
+          ledgerLines(ctx, L, L.refX, r.step, accent, Math.max(1.5, sp * 0.06));
+          ctx.fillStyle = accent;
+          ctx.fill(headPath(L, st, L.refX, L.y(r.step)));
+          if (st.head === 'pill-letter') letterIn(ctx, L, L.refX, L.y(r.step), r.letter);
+        }
+
+        if (!current) return;
+        const color = tuningColor(current.cents);
+        const yT = L.y(current.step);
+        const y = L.y(current.position);
+
+        // Target.
+        const target = headPath(L, st, L.noteX, yT);
+        if (st.target === 'ring-current') {
+          ctx.globalAlpha = 0.35;
+          ctx.strokeStyle = rgba(ink, 1);
+          ctx.lineWidth = 0.14 * u;
+          ctx.stroke(target);
+          ctx.globalAlpha = 1;
+        } else if (st.target === 'ring' || st.target === 'pill-outline') {
+          ctx.strokeStyle = rgba(ink, 0.45);
+          ctx.lineWidth = 1.75;
+          ctx.stroke(target);
+        } else if (st.target === 'ghost') {
+          ctx.fillStyle = rgba(ink, 0.16);
+          ctx.fill(target);
+        }
+
+        // The accidental from the key, next to the note. A halo in the background color keeps it clear of the trace.
+        if (noteAcc) {
+          const glyph = noteAcc > 0 ? sharpMono : flatMono;
+          const x = L.noteX + (st.noteAcc === 'right' ? 1.0 : -1.05) * sp;
+          const k = 0.46 * sp;
+          if (st.noteAcc === true) glyph(ctx, x, yT, k, theme.bg, 0.5);
+          glyph(ctx, x, yT, k, rgba(ink, 0.6));
+        }
+
+        // Played note.
+        ledgerLines(ctx, L, L.noteX, current.step, color, Math.max(1.5, sp * 0.06));
+        ctx.fillStyle = color;
+        ctx.fill(headPath(L, st, L.noteX, y));
+        if (st.head === 'pill-letter') letterIn(ctx, L, L.noteX, y, current.letter);
+
+        drawDirection(ctx, L, st, current);
+      }
+
+      // ---- Phones ----
+
+      const CHEVRON = '<svg viewBox="0 0 14 14"><path d="M3 5.5 7 9.5 11 5.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+      const FIRST_ROW = ['C', 'G', 'D', 'A', 'E', 'F', 'B♭'];
+
+      // Icons, 24 × 24, in the stroke style of the chevron.
+      function levelIcon(set, id) {
+        const ring = (r) => `<circle cx="12" cy="12" r="${r}" fill="none" stroke="currentColor" stroke-width="1.8"/>`;
+        const dot = (r) => `<circle cx="12" cy="12" r="${r}" fill="currentColor"/>`;
+        let body;
+        if (set === 'bull') body = ring(10) + ring(6.2) + dot({ ok: 4.2, good: 2.6, max: 1.3 }[id]);
+        else body = { ok: ring(10) + dot(2.2), good: ring(10) + ring(6) + dot(1.8), max: ring(10) + ring(6.8) + ring(3.8) + dot(1.4) }[id];
+        return `<svg viewBox="0 0 24 24" aria-hidden="true">${body}</svg>`;
+      }
+      const INFO_ICON =
+        '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="6.5" r="1.6" fill="currentColor"/><path d="M12 11v8" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>';
+      const CODE_ICON =
+        '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M8 7 3 12l5 5M16 7l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+      const FEEDBACK_ICON =
+        '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M5 5h14a1.5 1.5 0 0 1 1.5 1.5v9A1.5 1.5 0 0 1 19 17h-8l-4.5 3.5V17H5a1.5 1.5 0 0 1-1.5-1.5v-9A1.5 1.5 0 0 1 5 5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>';
+
+      function infoHtml(kind) {
+        return `<div class="info ${kind}">
+          ${kind === 'sheet' ? '<div class="grab"></div>' : ''}
+          <h2>Pitch, Please!</h2>
+          <p>Play the violin and see if each note is in tune.</p>
+          <ul>
+            <li>Tap a line or a space to hear its note.</li>
+            <li>The sound stays on this device. Nothing is recorded or sent.</li>
+          </ul>
+          <div class="link">${FEEDBACK_ICON}Send feedback</div>
+          <div class="link">${CODE_ICON}Source code<small>v0.1</small></div>
+        </div>`;
+      }
+
+      function cornersHtml(ui) {
+        const level = LEVELS.find((l) => l.id === ui.level);
+        const open = ui.open ?? '';
+        let html = `<span class="corner left ${open === 'precision' ? 'on' : ''}">${levelIcon(ui.icons, level.id)}</span>
+          <span class="corner right ${open.startsWith('info') ? 'on' : ''}">${INFO_ICON}</span>`;
+        if (open === 'precision') {
+          html += `<div class="menu">${LEVELS.map(
+            (l) => `<div class="level"><span class="icon ${l.id === level.id ? 'on' : ''}">${levelIcon(ui.icons, l.id)}</span>
+              <span class="tip">${l.name}<small>±${l.cents}¢</small></span></div>`,
+          ).join('')}</div>`;
+        }
+        return html;
+      }
+
+      function phoneHtml(view, scene, option = {}) {
+        const ui = option.ui;
+        const keys =
+          FIRST_ROW.map((k) => `<span class="${k === view.key ? 'on' : ''}">${k}</span>`).join('') +
+          (FIRST_ROW.includes(view.key)
+            ? `<span class="more">${CHEVRON}</span>`
+            : `<span class="more on">${view.key}${CHEVRON}</span>`);
+        let readout = '<span class="idle">Play a note…</span>';
+        if (scene.current) {
+          const n = scene.key.note;
+          const played = n.hz * 2 ** (CENTS / 1200);
+          const inTune = Math.abs(CENTS) <= TOL;
+          readout = `<div class="main">
+            <span class="note">${n.name}</span>
+            <span class="verdict"><span class="status" style="color:${tuningColor(inTune ? 0 : CENTS)}">${inTune ? 'in tune' : 'too low'}</span><span class="cents">−${-CENTS}¢</span></span>
+            <span class="hz target">${n.hz.toFixed(1)} Hz</span>
+            <span class="hz played">${played.toFixed(1)} Hz</span>
+          </div>`;
+        }
+        const open = ui?.open ?? '';
+        return `<div class="phone"><div class="screen ${view.theme} ${scene.current ? 'playing' : ''}">
+          <i class="cam"></i>
+          <div class="status-bar">9:41</div>
+          <header class="controls">
+            <div class="keys">${keys}</div>
+            <div class="row">
+              <span class="sensitivity">Sensitivity <span class="slider"></span></span>
+              <span class="meter"><i style="width:${scene.current ? 72 : 8}%"></i></span>
+            </div>
+          </header>
+          <main class="staff-box"><canvas></canvas></main>
+          <section class="readout">${readout}${ui ? cornersHtml(ui) : ''}</section>
+          <div class="nav"><i></i></div>
+          ${open === 'info-sheet' ? '<div class="scrim"></div>' + infoHtml('sheet') : ''}
+          ${open === 'info-pop' ? infoHtml('pop') : ''}
+        </div></div>`;
+      }
+
+      // ---- Page ----
+
+      const CHOICES = {
+        round: [['1', '1'], ['2', '2'], ['3', '3'], ['4', '4'], ['5', '5']],
+        theme: [['dark', 'Dark'], ['light', 'Light']],
+        state: [['playing', 'Playing'], ['idle', 'Idle']],
+        key: [['D', 'D'], ['E♭', 'E♭'], ['F♯', 'F♯']],
+        size: [['0.55', 'Small'], ['0.776', 'Real'], ['1', 'Large']],
+      };
+      const params = new URLSearchParams(location.search);
+      const pick = params.get('pick');
+      if (params.has('bare')) document.body.classList.add('bare');
+      const view = {
+        round: params.get('round') ?? '5',
+        theme: params.get('theme') ?? 'dark',
+        state: params.get('state') ?? 'playing',
+        key: params.get('key') ?? 'D',
+        size: params.get('size') ?? '0.776',
+      };
+
+      for (const seg of document.querySelectorAll('.seg')) {
+        const name = seg.dataset.name;
+        for (const [value, label] of CHOICES[name]) {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.textContent = label;
+          b.addEventListener('click', () => {
+            view[name] = value;
+            const q = new URLSearchParams(view);
+            q.delete('pick');
+            history.replaceState(null, '', `?${q}`);
+            render();
+          });
+          b.dataset.value = value;
+          seg.append(b);
+        }
+      }
+
+      function render() {
+        for (const b of document.querySelectorAll('.seg button')) {
+          b.setAttribute('aria-pressed', String(view[b.parentElement.dataset.name] === b.dataset.value));
+        }
+        document.documentElement.style.setProperty('--s', view.size);
+        const scene = makeScene(view.key, view.state);
+        const theme = THEMES[view.theme];
+        const grid = document.getElementById('grid');
+        grid.innerHTML = '';
+        for (const [i, option] of ROUNDS[view.round].entries()) {
+          if (pick !== null && Number(pick) !== i) continue;
+          TOL = option.ui ? LEVELS.find((l) => l.id === option.ui.level).cents : 5;
+          STEP = !!option.ui;
+          const fig = document.createElement('figure');
+          fig.innerHTML = `<div class="frame">${phoneHtml(view, scene, option)}</div>
+            <figcaption><b>${option.title}</b>${option.text}</figcaption>`;
+          grid.append(fig);
+          const canvas = fig.querySelector('canvas');
+          const box = canvas.parentElement;
+          const W = box.clientWidth;
+          const H = box.clientHeight;
+          const scale = 3;
+          canvas.width = W * scale;
+          canvas.height = H * scale;
+          const ctx = canvas.getContext('2d');
+          ctx.setTransform(scale, 0, 0, scale, 0, 0);
+          drawStaff(ctx, makeLayout(W, H, option.style), option.style, scene, theme);
+        }
+      }
+      render();
+    </script>
+  </body>
+</html>

@@ -65,7 +65,7 @@
 
 ## Privacy and simplicity
 
-- No accounts, no login, no subscriptions, no external links, and no analytics
+- No accounts, no login, no subscriptions, and no analytics
 - The microphone is used only inside of the running page
 - Nothing is recorded, nothing is sent anywhere
 - The only storage is local device settings
@@ -115,3 +115,4 @@
 - Precision levels for beginners, for example "ok" (±20 cents), "good" (±10 cents), and "max" (±5 cents). Today "in tune" is always ±5 cents, which is hard for a beginner
 - A helper with the note name in another naming system (for example Do, Re, Mi) in the readout, to help remember the names
 - The staff design: choose it with the design principles above
+- A feedback form, linked from the info card. Choose the service (it must not need an account and must not track the user)
