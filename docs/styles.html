@@ -15,6 +15,7 @@
         font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
         color-scheme: dark;
         --s: 0.776; /* phone scale: 0.776 is the real size on a 16″ MacBook Pro */
+        --ls: calc(var(--s) * 0.62); /* laptop scale: smaller than real, to fit the page */
       }
       * {
         box-sizing: border-box;
@@ -104,6 +105,13 @@
         width: calc(428px * var(--s));
         height: calc(931px * var(--s));
       }
+      figure.wide,
+      .frame.wide {
+        width: calc(1664px * var(--ls));
+      }
+      .frame.wide {
+        height: calc(1032px * var(--ls));
+      }
 
       /* Phone */
 
@@ -166,6 +174,138 @@
         border-radius: 2px;
         background: var(--fg);
         opacity: 0.5;
+      }
+
+      /* The app column: full width on a phone. On a wide screen, at most COLUMN_SP line spaces wide, centered. */
+
+      .column {
+        position: relative;
+        flex: 1;
+        min-height: 0;
+        width: 100%;
+        margin: 0 auto;
+        display: flex;
+        flex-direction: column;
+      }
+
+      /* Laptop: a 14″ MacBook Pro (1512 × 982) with a browser window */
+
+      .laptop {
+        width: 1664px;
+        padding: 0 60px;
+        transform: scale(var(--ls));
+        transform-origin: 0 0;
+      }
+      .laptop .display {
+        width: 1544px;
+        height: 1014px;
+        padding: 16px;
+        border-radius: 26px 26px 0 0;
+        background: #000;
+        box-shadow: 0 0 0 2px #2b2b2e;
+      }
+      .laptop .desk {
+        position: relative;
+        width: 1512px;
+        height: 982px;
+        overflow: hidden;
+        border-radius: 10px 10px 0 0;
+        background: linear-gradient(160deg, #2b3445, #1a1d26 60%, #241c2b);
+      }
+      .laptop .menubar {
+        height: 24px;
+        padding: 0 16px;
+        display: flex;
+        align-items: center;
+        gap: 18px;
+        background: rgba(20, 20, 22, 0.75);
+        color: #ddd;
+        font-size: 13px;
+      }
+      .laptop .window {
+        position: absolute;
+        top: 24px;
+        left: 0;
+        width: 1512px;
+        height: 958px;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        background: #1c1c1e;
+      }
+      .laptop.half .window {
+        top: 30px;
+        left: 6px;
+        width: 750px;
+        height: 946px;
+        border-radius: 10px;
+        box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+      }
+      .laptop .chrome {
+        height: 76px;
+        flex: none;
+        display: flex;
+        flex-direction: column;
+        background: #2a2a2d;
+        border-bottom: 1px solid #000;
+      }
+      .laptop .tabs {
+        height: 38px;
+        display: flex;
+        align-items: flex-end;
+        gap: 8px;
+        padding: 0 12px 0 84px;
+      }
+      .laptop .dots {
+        position: absolute;
+        top: 13px;
+        left: 14px;
+        display: flex;
+        gap: 8px;
+      }
+      .laptop .dots i {
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        background: #5a5a5e;
+      }
+      .laptop .tab {
+        width: 220px;
+        height: 30px;
+        padding: 0 12px;
+        display: flex;
+        align-items: center;
+        border-radius: 8px 8px 0 0;
+        background: #3a3a3d;
+        color: #eee;
+        font-size: 13px;
+      }
+      .laptop .url {
+        margin: 4px 12px 0;
+        height: 28px;
+        padding: 0 14px;
+        display: flex;
+        align-items: center;
+        border-radius: 14px;
+        background: #1c1c1e;
+        color: #aaa;
+        font-size: 13px;
+      }
+      .laptop .screen {
+        width: 100%;
+        height: auto;
+        flex: 1;
+        border-radius: 0;
+      }
+      .laptop .column {
+        padding-bottom: 8px;
+      }
+      .laptop .base {
+        width: 1664px;
+        height: 18px;
+        margin-left: -60px;
+        border-radius: 0 0 14px 14px;
+        background: linear-gradient(#3a3a3d, #1f1f21);
       }
 
       /* Top block */
@@ -414,7 +554,7 @@
         position: absolute;
         z-index: 1;
         right: 12px;
-        bottom: 104px;
+        bottom: 80px;
         width: 300px;
         padding: 18px 18px 16px;
         border-radius: 16px;
@@ -542,9 +682,11 @@
 
       const SIG_STEP = 0.4; // distance between key-signature accidentals, in line spaces
       const SIG_SIZE = 0.48; // accidental size, in line spaces
-      const SIG_IDLE = 0.76; // opacity when no note sounds
+      const SIG_CHOSEN = 1; // for 3 s after the user taps a key
+      const SIG_IDLE = 0.6; // when no note sounds
       const SIG_ACTIVE = 0.8; // the accidental of the played note
       const SIG_FAINT = 0.14; // the other accidentals while a note sounds
+      const COLUMN_SP = 13; // on a wide screen, the app column is at most 13 line spaces wide, centered
       const TRACE_SPEED = 1.5; // trace speed, in line spaces per second: on a wide screen, 3 s end before the key signature
       const LEVELS = [
         { id: 'max', name: 'Max', cents: 5 },
@@ -609,7 +751,12 @@
       const SITUATIONS = [
         {
           title: 'Idle',
-          text: 'Nothing sounds. The key signature and both buttons are clear.',
+          text: 'Nothing sounds. The key signature is at 60%. Both buttons are clear.',
+        },
+        {
+          title: 'Key just chosen',
+          text: 'For 3 seconds after a tap on a key, the key signature is at full opacity. Then it goes to 60%.',
+          keyChosen: true,
         },
         {
           title: 'Correct note',
@@ -693,8 +840,28 @@
         },
         {
           title: 'Microphone blocked',
-          text: 'The readout tells what to do. The reference tones still work.',
+          text: 'The readout tells what to do, in red. The other errors (no microphone, microphone busy, listening stopped) use the same pattern. The reference tones still work.',
           error: 'The microphone is blocked. Allow it in the site settings, then reload the page.',
+        },
+        {
+          title: 'Laptop: full screen',
+          text: 'The same layout as on the phone. The staff height sets the note size, so the notes are larger. The app column is at most 13 line spaces wide and centered, so the note stays near the key signature. The trace ends before the key signature.',
+          laptop: 'full',
+          trace: [
+            { dur: 0.65, step: 36, cents: 2 },
+            { dur: 0.1, rest: true },
+            { dur: 0.8, step: 35, cents: -3, from: -35, tau: 0.25 },
+            { dur: 0.1, rest: true },
+            { dur: 0.65, step: 34, cents: 1 },
+            { dur: 0.1, rest: true },
+            { dur: 0.6, step: A4, cents: 2, from: -8 },
+          ],
+        },
+        {
+          title: 'Laptop: half of the screen',
+          text: 'The browser window is next to another app. The column fills the narrower window. B4 at −14¢, level Good.',
+          laptop: 'half',
+          trace: [{ dur: 3.0, step: 34, cents: -14, from: -20, tau: 0.4, vib: 2 }],
         },
         {
           title: 'Start screen',
@@ -706,7 +873,7 @@
       // ---- Situation → what to draw ----
 
       function prepare(situation, sig) {
-        const out = { trace: [], current: null, reference: null, readoutOpacity: 1 };
+        const out = { trace: [], current: null, reference: null, readoutOpacity: 1, keyChosen: !!situation.keyChosen };
         const parts = situation.trace ?? [];
         const total = parts.reduce((a, p) => a + p.dur, 0);
         let t0 = 0;
@@ -902,7 +1069,7 @@
           const active = current && step % 7 === current.step % 7;
           ctx.save();
           ctx.setTransform(1, 0, 0, 1, 0, 0);
-          ctx.globalAlpha = !current ? SIG_IDLE : active ? SIG_ACTIVE : SIG_FAINT;
+          ctx.globalAlpha = !current ? (d.keyChosen ? SIG_CHOSEN : SIG_IDLE) : active ? SIG_ACTIVE : SIG_FAINT;
           ctx.drawImage(layer, 0, 0);
           ctx.restore();
         });
@@ -1022,9 +1189,7 @@
         </div></div>`;
 
         const sounding = d.current?.sounding || (d.reference && !situation.trace);
-        return `<div class="phone"><div class="screen ${d.current ? 'playing' : ''}">
-          <i class="cam"></i>
-          <div class="status-bar">9:41</div>
+        const column = `<div class="column">
           <header class="controls">
             <div class="keys">${keys}</div>
             <div class="row">
@@ -1034,8 +1199,23 @@
           </header>
           <main class="staff-box"><canvas></canvas></main>
           <section class="readout">${readout}${corners}</section>
-          <div class="nav"><i></i></div>
           ${open === 'info' ? info : ''}
+        </div>`;
+        const playing = d.current ? 'playing' : '';
+        if (situation.laptop) {
+          return `<div class="laptop ${situation.laptop}"><div class="display"><div class="desk">
+            <div class="menubar"><b>Browser</b><span>File</span><span>Edit</span><span>View</span><span style="margin-left:auto">9:41</span></div>
+            <div class="window">
+              <div class="chrome"><span class="dots"><i></i><i></i><i></i></span><div class="tabs"><span class="tab">Pitch, Please!</span></div><div class="url">pitch-please</div></div>
+              <div class="screen ${playing}">${column}${situation.start ? start : ''}</div>
+            </div>
+          </div></div><div class="base"></div></div>`;
+        }
+        return `<div class="phone"><div class="screen ${playing}">
+          <i class="cam"></i>
+          <div class="status-bar">9:41</div>
+          ${column}
+          <div class="nav"><i></i></div>
           ${situation.start ? start : ''}
         </div></div>`;
       }
@@ -1080,11 +1260,16 @@
           TOL = LEVELS.find((l) => l.id === (situation.level ?? 'good')).cents;
           const d = prepare(situation, sig);
           const fig = document.createElement('figure');
-          fig.innerHTML = `<div class="frame">${phoneHtml(view.key, sig, situation, d)}</div>
+          const wide = situation.laptop ? 'wide' : '';
+          fig.className = wide;
+          fig.innerHTML = `<div class="frame ${wide}">${phoneHtml(view.key, sig, situation, d)}</div>
             <figcaption><b>${i + 1} · ${situation.title}</b>${situation.text}</figcaption>`;
           grid.append(fig);
           const canvas = fig.querySelector('canvas');
           const box = canvas.parentElement;
+          // The staff height sets the line space. Limit the column width to COLUMN_SP line spaces.
+          const column = fig.querySelector('.column');
+          column.style.maxWidth = `${Math.round((COLUMN_SP * box.clientHeight) / RANGE)}px`;
           const W = box.clientWidth;
           const H = box.clientHeight;
           const scale = 3;

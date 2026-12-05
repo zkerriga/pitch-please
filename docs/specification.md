@@ -74,6 +74,7 @@
 
 - The user can choose between multiple keys relevant for beginners (D Major is a default)
 - The user can adjust microphone sensitivity
+- The user can lower the precision level to get "in tune" feedback even tho the note is slightly off
 - The app remembers all settings between visits
 
 ## Listening
@@ -85,19 +86,21 @@
 
 ## Staff
 
-- The app shows the 5 lines of a treble staff with a treble clef
+- The app shows the 5 lines of a treble staff
 - The app shows the key signature of the selected key
-- The app also shows 2 fainter ledger-lines above and below of the treble staff for easier navigation
+- The app also shows 2 helper lines above and below the staff, at the ledger-line positions, for easier navigation
+- The key signature does not distract, but it shows if the played note is sharp or flat in the key
 
 ## Pitch feedback
 
 - The app shows the played pitch as a note at its exact position on the staff
 - The target note is the nearest note of the selected key
-- The note color shows the error: green when in tune (±5 cents), through yellow, to red at 45 cents or more
-- An arrow shows the direction of correction when the error is more than 5 cents
+- The note color shows the error: green inside the limit of the precision level. A miss never looks green
+- The app shows the direction of correction when the error is outside the limit
 - The note fades out after the sound stops
 - A trace shows the pitch of the last 3 seconds
 - The readout shows the target note name, the error in cents, and the status: "in tune", "too low", or "too high"
+- The status follows the precision level. The cents always show the true value
 - The readout shows the played frequency and the target frequency in Hz
 
 ## Reference tones
@@ -105,14 +108,23 @@
 - The user can tap a line or a space on the staff to hear its note in the selected key
 - The tap range is from G3 to D6
 - The tapped note shows on the staff in blue for 2 seconds
+- The app hears the reference tone, so the user can test the app
 - The reference tones work even if the microphone fails
+
+## Info
+
+- The user can read short facts about the app, send feedback, and open the source code
+- Feedback goes through an external form. The app itself sends nothing
+- The app shows its version
 
 ---
 
 ## Todo's
 
 - Language support? English only for now
-- Precision levels for beginners, for example "ok" (±20 cents), "good" (±10 cents), and "max" (±5 cents). Today "in tune" is always ±5 cents, which is hard for a beginner
+- Create the Tally feedback form, and put its link in the info card
+- Experiment with a detection confidence for a new note: a short delay that the user does not notice, to avoid a wrong note for one moment
+
+## Ideas (not planned)
+
 - A helper with the note name in another naming system (for example Do, Re, Mi) in the readout, to help remember the names
-- The staff design: choose it with the design principles above
-- A feedback form, linked from the info card. Choose the service (it must not need an account and must not track the user)

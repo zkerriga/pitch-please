@@ -147,9 +147,9 @@
           title: 'Result',
           decision: 'The final design, in 3 typical moments. All the situations are in <code>docs/styles.html</code>.',
           pictures: [
-            ['f', 'pick=1', 'chosen', 'Correct note', 'A4 in tune, after D5.'],
-            ['f', 'pick=2&key=F♯', 'chosen', 'Note changed by the key', 'F♯ major: the active ♯ lights up.'],
-            ['f', 'pick=6', 'chosen', 'A short melody', 'One note started low and was corrected.'],
+            ['f', 'pick=2', 'chosen', 'Correct note', 'A4 in tune, after D5.'],
+            ['f', 'pick=3&key=F♯', 'chosen', 'Note changed by the key', 'F♯ major: the active ♯ lights up.'],
+            ['f', 'pick=7', 'chosen', 'A short melody', 'One note started low and was corrected.'],
           ],
         },
         {
@@ -215,7 +215,7 @@
         {
           title: 'Key signature while playing: faint, except the active accidental',
           decision:
-            'When no note sounds, the key signature is clear. While a note sounds, it is almost invisible, but the accidental of the played note stays clear. It reminds that this line is sharp or flat, in every octave.',
+            'For 3 seconds after a tap on a key, the key signature is at full opacity. When no note sounds, it is at about 60%. While a note sounds, it is almost invisible, but the accidental of the played note stays clear. It reminds that this line is sharp or flat, in every octave. The opacity changes immediately, together with the new note.',
           pictures: [
             ['s', 'round=3&pick=0&key=F♯', 'chosen', 'Active accidental', 'The user\'s idea. The reminder is where the key signature is.'],
             ['s', 'round=3&pick=1&key=F♯', 'rejected', 'Also before the note', '<q>We don\'t need an accidental close to the note, because we have already highlighted it in the key signature.</q>'],
@@ -247,8 +247,8 @@
           decision:
             'Inside the limit: green and "in tune", no chevron. Outside: from yellow to red, "too low" or "too high". The cents and the Hz always show the real values. Rejected: a color scale that starts at the limit. Just outside the limit, the note was still almost green, but the text said "too low".',
           pictures: [
-            ['f', 'pick=3', 'chosen', 'Good: −14¢ is too low', 'Yellow, "too low", chevron up.'],
-            ['f', 'pick=12', 'chosen', 'Ok: −14¢ is in tune', 'Green, "in tune". The −14¢ still shows the truth.'],
+            ['f', 'pick=4', 'chosen', 'Good: −14¢ is too low', 'Yellow, "too low", chevron up.'],
+            ['f', 'pick=13', 'chosen', 'Ok: −14¢ is in tune', 'Green, "in tune". The −14¢ still shows the truth.'],
           ],
         },
         {
