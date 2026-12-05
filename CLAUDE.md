@@ -1,0 +1,17 @@
+# Pitch, Please!
+
+- `docs/specification.md`: what the user gets. Business level, no visual details
+- `docs/design.md`: design rules that a static picture does not show
+- `docs/styles.html`: the final design, in many situations. `docs/design-decisions.html`: the reasons
+- `preview/`: a dev tool that shows the real app in many devices
+
+## Change the design
+
+On small changes: edit `docs/styles.html` directly.
+
+Many options: copy `docs/styles.html` to a draft page and draw the options side by side.
+When an option is chosen:
+- Put it into `docs/styles.html`, and add or change the situations that show it
+- Add a decision to `docs/design-decisions.html`: the chosen option, the rejected ones, and the reasons. For pictures of rejected options, keep the draft page frozen (as `docs/design-rounds.html`), or describe them in text
+- Update `docs/design.md` only for rules that a static picture does not show
+- Update `docs/specification.md` only if what the user gets changes

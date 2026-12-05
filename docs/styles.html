@@ -1,0 +1,1286 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Final design: situations</title>
+    <!--
+      The chosen design (see design-decisions.html). Part of the specification, dark theme, in Pixel 8a frames (412 × 915).
+      Each phone shows one situation. Static: nothing moves and nothing plays.
+      One file, no imports: open it directly, or through `npm run dev`.
+      ?bare&pick=<n> shows only phone n, without the page bar and the caption (used by design-decisions.html).
+    -->
+    <style>
+      :root {
+        font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+        color-scheme: dark;
+        --s: 0.776; /* phone scale: 0.776 is the real size on a 16″ MacBook Pro */
+        --ls: calc(var(--s) * 0.62); /* laptop scale: smaller than real, to fit the page */
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        padding: 16px 24px 40px;
+        background: #0d0d0f;
+        color: #e8e8e8;
+      }
+      body.bare {
+        padding: 0;
+        background: transparent;
+        overflow: hidden;
+      }
+      .bare .bar,
+      .bare figcaption {
+        display: none;
+      }
+
+      /* Page controls: same look as the key buttons */
+
+      .bar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 10px 22px;
+        margin-bottom: 18px;
+      }
+      .bar h1 {
+        margin: 0 8px 0 0;
+        font-size: 20px;
+      }
+      .bar label {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        color: #9a9a9a;
+        font-size: 14px;
+      }
+      .seg {
+        display: inline-flex;
+        gap: 2px;
+        padding: 2px;
+        border-radius: 10px;
+        background: #3a3a3c;
+      }
+      .seg button {
+        min-width: 44px;
+        min-height: 30px;
+        padding: 0 10px;
+        border: 0;
+        border-radius: 8px;
+        background: transparent;
+        color: #f2f2f2;
+        font: inherit;
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      .seg button[aria-pressed='true'] {
+        background: #0a84ff;
+        color: #fff;
+      }
+
+      .grid {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 28px 24px;
+      }
+      figure {
+        margin: 0;
+        width: calc(428px * var(--s));
+      }
+      figcaption {
+        margin-top: 10px;
+        font-size: 13px;
+        line-height: 1.4;
+        color: #9a9a9a;
+      }
+      figcaption b {
+        display: block;
+        font-size: 15px;
+        color: #f2f2f2;
+      }
+      .frame {
+        width: calc(428px * var(--s));
+        height: calc(931px * var(--s));
+      }
+      figure.wide,
+      .frame.wide {
+        width: calc(1664px * var(--ls));
+      }
+      .frame.wide {
+        height: calc(1032px * var(--ls));
+      }
+
+      /* Phone */
+
+      .phone {
+        width: 428px;
+        height: 931px;
+        padding: 8px;
+        border-radius: 48px;
+        background: #000;
+        transform: scale(var(--s));
+        transform-origin: 0 0;
+        box-shadow: 0 0 0 1.5px #2b2b2e;
+      }
+      .screen {
+        --bg: #1c1c1e;
+        --fg: #f2f2f2;
+        --muted: #9a9a9a;
+        --panel: #3a3a3c;
+        --sheet: #2c2c2e;
+        --accent: #0a84ff;
+        position: relative;
+        width: 412px;
+        height: 915px;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        border-radius: 40px;
+        background: var(--bg);
+        color: var(--fg);
+        user-select: none;
+      }
+      .status-bar {
+        height: 40px;
+        flex: none;
+        display: flex;
+        align-items: center;
+        padding: 0 28px;
+        font-size: 14px;
+        font-weight: 600;
+      }
+      .cam {
+        position: absolute;
+        top: 14px;
+        left: 194px;
+        width: 24px;
+        height: 24px;
+        border-radius: 50%;
+        background: #000;
+      }
+      .nav {
+        height: 24px;
+        flex: none;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .nav i {
+        width: 108px;
+        height: 4px;
+        border-radius: 2px;
+        background: var(--fg);
+        opacity: 0.5;
+      }
+
+      /* The app column: full width on a phone. On a wide screen, at most COLUMN_SP line spaces wide, centered. */
+
+      .column {
+        position: relative;
+        flex: 1;
+        min-height: 0;
+        width: 100%;
+        margin: 0 auto;
+        display: flex;
+        flex-direction: column;
+      }
+
+      /* Laptop: a 14″ MacBook Pro (1512 × 982) with a browser window */
+
+      .laptop {
+        width: 1664px;
+        padding: 0 60px;
+        transform: scale(var(--ls));
+        transform-origin: 0 0;
+      }
+      .laptop .display {
+        width: 1544px;
+        height: 1014px;
+        padding: 16px;
+        border-radius: 26px 26px 0 0;
+        background: #000;
+        box-shadow: 0 0 0 2px #2b2b2e;
+      }
+      .laptop .desk {
+        position: relative;
+        width: 1512px;
+        height: 982px;
+        overflow: hidden;
+        border-radius: 10px 10px 0 0;
+        background: linear-gradient(160deg, #2b3445, #1a1d26 60%, #241c2b);
+      }
+      .laptop .menubar {
+        height: 24px;
+        padding: 0 16px;
+        display: flex;
+        align-items: center;
+        gap: 18px;
+        background: rgba(20, 20, 22, 0.75);
+        color: #ddd;
+        font-size: 13px;
+      }
+      .laptop .window {
+        position: absolute;
+        top: 24px;
+        left: 0;
+        width: 1512px;
+        height: 958px;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        background: #1c1c1e;
+      }
+      .laptop.half .window {
+        top: 30px;
+        left: 6px;
+        width: 750px;
+        height: 946px;
+        border-radius: 10px;
+        box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+      }
+      .laptop .chrome {
+        height: 76px;
+        flex: none;
+        display: flex;
+        flex-direction: column;
+        background: #2a2a2d;
+        border-bottom: 1px solid #000;
+      }
+      .laptop .tabs {
+        height: 38px;
+        display: flex;
+        align-items: flex-end;
+        gap: 8px;
+        padding: 0 12px 0 84px;
+      }
+      .laptop .dots {
+        position: absolute;
+        top: 13px;
+        left: 14px;
+        display: flex;
+        gap: 8px;
+      }
+      .laptop .dots i {
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        background: #5a5a5e;
+      }
+      .laptop .tab {
+        width: 220px;
+        height: 30px;
+        padding: 0 12px;
+        display: flex;
+        align-items: center;
+        border-radius: 8px 8px 0 0;
+        background: #3a3a3d;
+        color: #eee;
+        font-size: 13px;
+      }
+      .laptop .url {
+        margin: 4px 12px 0;
+        height: 28px;
+        padding: 0 14px;
+        display: flex;
+        align-items: center;
+        border-radius: 14px;
+        background: #1c1c1e;
+        color: #aaa;
+        font-size: 13px;
+      }
+      .laptop .screen {
+        width: 100%;
+        height: auto;
+        flex: 1;
+        border-radius: 0;
+      }
+      .laptop .column {
+        padding-bottom: 8px;
+      }
+      .laptop .base {
+        width: 1664px;
+        height: 18px;
+        margin-left: -60px;
+        border-radius: 0 0 14px 14px;
+        background: linear-gradient(#3a3a3d, #1f1f21);
+      }
+
+      /* Top block */
+
+      .controls {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        padding: 8px 12px 4px;
+      }
+      .keys {
+        display: grid;
+        grid-template-columns: repeat(8, 1fr);
+        gap: 2px;
+        padding: 2px;
+        border-radius: 10px;
+        background: var(--panel);
+      }
+      .keys span {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 2px;
+        min-height: 40px;
+        border-radius: 8px;
+        font-size: 17px;
+        font-weight: 600;
+      }
+      .keys .on {
+        background: var(--accent);
+        color: #fff;
+      }
+      .keys .more {
+        color: var(--muted);
+      }
+      .keys .more.on {
+        color: #fff;
+      }
+      .keys svg {
+        width: 14px;
+        height: 14px;
+      }
+      .row {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        min-height: 34px;
+      }
+      .sensitivity {
+        flex: 1;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .slider {
+        position: relative;
+        flex: 1;
+        height: 4px;
+        border-radius: 2px;
+        background: var(--panel);
+      }
+      .slider::before {
+        content: '';
+        position: absolute;
+        inset: 0 50% 0 0;
+        border-radius: 2px;
+        background: var(--accent);
+      }
+      .slider::after {
+        content: '';
+        position: absolute;
+        left: 50%;
+        top: -6px;
+        width: 16px;
+        height: 16px;
+        margin-left: -8px;
+        border-radius: 50%;
+        background: var(--accent);
+      }
+      .meter {
+        width: 40px;
+        height: 8px;
+        border-radius: 4px;
+        background: var(--panel);
+        overflow: hidden;
+      }
+      .meter i {
+        display: block;
+        height: 100%;
+        background: var(--accent);
+      }
+      .staff-box {
+        position: relative;
+        flex: 1;
+        min-height: 0;
+      }
+      .staff-box canvas {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+      }
+
+      /* Bottom block */
+
+      .readout {
+        position: relative;
+        height: 78px;
+        flex: none;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 0 12px;
+        white-space: nowrap;
+      }
+      .readout .main {
+        width: 100%;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        column-gap: 16px;
+        align-items: center;
+      }
+      .note {
+        justify-self: end;
+        font-size: 46px;
+        font-weight: 700;
+        line-height: 1;
+      }
+      .verdict {
+        justify-self: start;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        line-height: 1.1;
+      }
+      .status {
+        font-size: 20px;
+        font-weight: 600;
+      }
+      .cents {
+        font-size: 16px;
+        color: var(--muted);
+        font-variant-numeric: tabular-nums;
+      }
+      .hz {
+        margin-top: 4px;
+        font-size: 13px;
+        line-height: 1;
+        color: var(--muted);
+        font-variant-numeric: tabular-nums;
+      }
+      .hz.target {
+        justify-self: end;
+      }
+      .hz.played {
+        justify-self: start;
+      }
+      .idle {
+        font-size: 26px;
+        color: var(--muted);
+      }
+      .error {
+        max-width: 280px;
+        white-space: normal;
+        text-align: center;
+        font-size: 15px;
+        line-height: 1.3;
+        color: #ff453a;
+      }
+
+      /* Corner buttons: precision (left) and info (right) */
+
+      .corner {
+        position: absolute;
+        top: 50%;
+        width: 44px;
+        height: 44px;
+        margin-top: -22px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 50%;
+        background: var(--panel);
+        color: var(--fg);
+      }
+      .corner.left {
+        left: 12px;
+      }
+      .corner.right {
+        right: 12px;
+      }
+      .corner svg,
+      .level svg {
+        width: 26px;
+        height: 26px;
+      }
+      .corner.on,
+      .level .icon.on {
+        background: var(--accent);
+        color: #fff;
+      }
+      /* Faint while a note sounds, as the key signature. */
+      .playing .corner:not(.on) {
+        opacity: 0.25;
+      }
+      .menu {
+        position: absolute;
+        left: 12px;
+        bottom: calc(50% + 32px);
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      .level {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .level .icon {
+        width: 44px;
+        height: 44px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 50%;
+        background: var(--panel);
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+      }
+      .level .tip {
+        padding: 5px 10px;
+        border-radius: 8px;
+        background: var(--panel);
+        font-size: 14px;
+        font-weight: 600;
+        white-space: nowrap;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+      }
+      .level .tip small {
+        margin-left: 4px;
+        font-size: 13px;
+        font-weight: 500;
+        color: var(--muted);
+      }
+      .info {
+        position: absolute;
+        z-index: 1;
+        right: 12px;
+        bottom: 80px;
+        width: 300px;
+        padding: 18px 18px 16px;
+        border-radius: 16px;
+        background: var(--sheet);
+        font-size: 15px;
+        line-height: 1.4;
+        box-shadow: 0 4px 24px rgba(0, 0, 0, 0.4);
+      }
+      .info h2 {
+        margin: 0 0 4px;
+        font-size: 20px;
+      }
+      .info p {
+        margin: 0 0 10px;
+        color: var(--muted);
+      }
+      .info ul {
+        margin: 0 0 12px;
+        padding-left: 18px;
+      }
+      .info li {
+        margin-bottom: 4px;
+      }
+      .info .link {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding-top: 10px;
+        border-top: 1px solid color-mix(in srgb, var(--muted) 30%, transparent);
+        color: var(--accent);
+        font-weight: 600;
+      }
+      .info .link + .link {
+        border-top: 0;
+      }
+      .info .link small {
+        margin-left: auto;
+        font-weight: 500;
+        color: var(--muted);
+      }
+
+      /* Start screen: the same card as info. The blur shows that the app does not work yet. */
+
+      .overlay {
+        position: absolute;
+        inset: 0;
+        z-index: 2;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 16px;
+        background: rgba(0, 0, 0, 0.2);
+        backdrop-filter: blur(7px);
+        -webkit-backdrop-filter: blur(7px);
+      }
+      .card {
+        width: 300px;
+        padding: 18px 18px 16px;
+        border-radius: 16px;
+        background: var(--sheet);
+        font-size: 15px;
+        line-height: 1.4;
+        box-shadow: 0 4px 24px rgba(0, 0, 0, 0.4);
+      }
+      .card .lead {
+        margin: 0 0 14px;
+        font-size: 17px;
+        font-weight: 600;
+      }
+      .card .go {
+        display: block;
+        padding: 12px 24px;
+        border-radius: 12px;
+        background: var(--accent);
+        color: #fff;
+        text-align: center;
+        font-size: 20px;
+        font-weight: 600;
+      }
+      .card .privacy {
+        display: flex;
+        gap: 8px;
+        margin: 14px 0 0;
+        padding-top: 12px;
+        border-top: 1px solid color-mix(in srgb, var(--muted) 30%, transparent);
+        color: var(--muted);
+        font-size: 14px;
+      }
+      .card .privacy svg {
+        flex: none;
+        margin-top: 1px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="bar">
+      <h1>Final design</h1>
+      <label>Key <span class="seg" data-name="key"></span></label>
+      <label>Size <span class="seg" data-name="size"></span></label>
+    </div>
+    <div class="grid" id="grid"></div>
+
+    <script type="module">
+      // ---- Constants (same values as src/staff.ts) ----
+
+      const TRACE_SECONDS = 3;
+      const LOWEST_STEP = 23; // E3
+      const HIGHEST_STEP = 46; // G6
+      const CENTER_STEP = (LOWEST_STEP + HIGHEST_STEP) / 2;
+      const RANGE = (HIGHEST_STEP - LOWEST_STEP) / 2 + 1;
+      const MAX_STRETCH = 1.6;
+      const EDGE = 0.4;
+      const LEDGER = 1.05;
+      const REF_GAP = 3.0;
+      const UNITS = EDGE + 0.7 + 3 * 0.85 + 0.45 + 2.2 + LEDGER + REF_GAP + LEDGER + EDGE;
+      const LETTERS = ['C', 'D', 'E', 'F', 'G', 'A', 'B'];
+      const LETTER_SEMITONES = [0, 2, 4, 5, 7, 9, 11];
+
+      const FG = [242, 242, 242];
+      const BG = '#1c1c1e';
+      const ACCENT = '#0a84ff';
+      const rgba = (c, a) => `rgba(${c[0]}, ${c[1]}, ${c[2]}, ${a})`;
+
+      // ---- Design values ----
+
+      const SIG_STEP = 0.4; // distance between key-signature accidentals, in line spaces
+      const SIG_SIZE = 0.48; // accidental size, in line spaces
+      const SIG_CHOSEN = 1; // for 3 s after the user taps a key
+      const SIG_IDLE = 0.6; // when no note sounds
+      const SIG_ACTIVE = 0.8; // the accidental of the played note
+      const SIG_FAINT = 0.14; // the other accidentals while a note sounds
+      const COLUMN_SP = 13; // on a wide screen, the app column is at most 13 line spaces wide, centered
+      const TRACE_SPEED = 1.5; // trace speed, in line spaces per second: on a wide screen, 3 s end before the key signature
+      const LEVELS = [
+        { id: 'max', name: 'Max', cents: 5 },
+        { id: 'good', name: 'Good', cents: 10 },
+        { id: 'ok', name: 'Ok', cents: 20 },
+      ];
+
+      // Inside the limit: green. Outside: from yellow to red, so a miss never looks green.
+      let TOL = 10;
+      function tuningColor(cents, alpha = 1) {
+        const off = Math.abs(cents) - TOL;
+        const t = off <= 0 ? 0 : Math.min(0.5 + (0.5 * off) / 35, 1);
+        const h = 0.33 * (1 - t);
+        const s = 0.9;
+        const v = 0.72 + 0.15 * t;
+        const f = (n) => {
+          const k = (n + h * 6) % 6;
+          return Math.round(255 * (v - v * s * Math.max(0, Math.min(k, 4 - k, 1))));
+        };
+        return `rgba(${f(5)}, ${f(3)}, ${f(1)}, ${alpha})`;
+      }
+
+      // ---- Keys and notes ----
+
+      // [accidental, step]: +1 sharp, −1 flat, in the normal treble-clef order.
+      const KEYS = {
+        D: [[1, 38], [1, 35]],
+        'E♭': [[-1, 34], [-1, 37], [-1, 33]],
+        'F♯': [[1, 38], [1, 35], [1, 39], [1, 36], [1, 33], [1, 37]],
+      };
+      const keyAccidental = (sig, step) => sig.find(([, s]) => s % 7 === step % 7)?.[0] ?? 0;
+
+      function noteAt(sig, step) {
+        const letter = step % 7;
+        const octave = Math.floor(step / 7);
+        const acc = keyAccidental(sig, step);
+        const midi = 12 * (octave + 1) + LETTER_SEMITONES[letter] + acc;
+        return { name: LETTERS[letter] + (acc > 0 ? '♯' : acc < 0 ? '♭' : '') + octave, hz: 440 * 2 ** ((midi - 69) / 12) };
+      }
+
+      // A step that the key changes, near the middle of the staff.
+      function alteredStep(sig) {
+        let best = 34;
+        let dist = Infinity;
+        for (let s = 30; s <= 38; s++) {
+          if (keyAccidental(sig, s) && Math.abs(s - 34) < dist) {
+            best = s;
+            dist = Math.abs(s - 34);
+          }
+        }
+        return best;
+      }
+
+      // ---- Situations ----
+      //
+      // trace: what was played, oldest first. Each part: { dur, step, cents, from, tau, vib } or { dur, rest: true }.
+      //   cents: where the pitch settles. from: where it starts (a scoop or a correction). tau: how fast it settles.
+      //   vib: vibrato and hand shake, in cents. step can be a function of the key signature.
+      // The last part decides the current note: a sound, or a rest (then the note fades).
+
+      const A4 = 33;
+      const SITUATIONS = [
+        {
+          title: 'Idle',
+          text: 'Nothing sounds. The key signature is at 60%. Both buttons are clear.',
+        },
+        {
+          title: 'Key just chosen',
+          text: 'For 3 seconds after a tap on a key, the key signature is at full opacity. Then it goes to 60%.',
+          keyChosen: true,
+        },
+        {
+          title: 'Correct note',
+          text: 'D5, then A4 in tune. Green, "in tune", no chevron.',
+          trace: [{ dur: 1.0, step: 36, cents: 2 }, { dur: 0.15, rest: true }, { dur: 1.85, step: A4, cents: 3, from: -12 }],
+        },
+        {
+          title: 'Correct note, changed by the key',
+          text: 'The key changes the note on this line or space. Its accidental in the key signature lights up.',
+          trace: [{ dur: 1.0, step: (sig) => alteredStep(sig) - 1, cents: -2 }, { dur: 0.15, rest: true }, { dur: 1.85, step: alteredStep, cents: -3 }],
+        },
+        {
+          title: 'Slightly off',
+          text: 'B4 at −14¢, outside ±10¢ (level Good). Yellow, "too low", and the chevron points up.',
+          trace: [{ dur: 3.0, step: 34, cents: -14, from: -20, tau: 0.4, vib: 2 }],
+        },
+        {
+          title: 'Strongly off',
+          text: 'G4 at +38¢: almost a half step. Red, "too high", and the chevron points down.',
+          trace: [{ dur: 0.9, step: 36, cents: 1 }, { dur: 0.15, rest: true }, { dur: 1.95, step: 32, cents: 38, from: 28, tau: 0.6, vib: 2 }],
+        },
+        {
+          title: 'One long note',
+          text: 'The open A string, one long bow, in tune. The trace is a straight row of dots.',
+          trace: [{ dur: 3.0, step: A4, cents: 1, vib: 0.5 }],
+        },
+        {
+          title: 'A short melody',
+          text: 'Down the scale (D5, C♯5, B4, A4 in D major). The second note started 35¢ low and was corrected: its dots bend up from red to green.',
+          trace: [
+            { dur: 0.65, step: 36, cents: 2 },
+            { dur: 0.1, rest: true },
+            { dur: 0.8, step: 35, cents: -3, from: -35, tau: 0.25 },
+            { dur: 0.1, rest: true },
+            { dur: 0.65, step: 34, cents: 1 },
+            { dur: 0.1, rest: true },
+            { dur: 0.6, step: A4, cents: 2, from: -8 },
+          ],
+        },
+        {
+          title: 'The sound stops',
+          text: 'The bow stopped 0.7 s ago. The note and the readout fade. The trace keeps moving left.',
+          trace: [{ dur: 1.0, step: 36, cents: 2 }, { dur: 0.15, rest: true }, { dur: 1.15, step: A4, cents: 3 }, { dur: 0.7, rest: true }],
+        },
+        {
+          title: 'Low note: open G string',
+          text: 'G3 is below the staff, with 2 ledger lines. It is the lowest note of the violin.',
+          trace: [{ dur: 1.0, step: 29, cents: 2 }, { dur: 0.15, rest: true }, { dur: 1.85, step: 25, cents: -3 }],
+        },
+        {
+          title: 'High note: E string, 4th finger',
+          text: 'B5 is above the staff, with 1 ledger line.',
+          trace: [{ dur: 1.0, step: 39, cents: 2 }, { dur: 0.15, rest: true }, { dur: 1.85, step: 41, cents: 4, from: -10 }],
+        },
+        {
+          title: 'Reference tone',
+          text: 'You tapped the D5 line. The note sounds and shows in blue on the right for 2 seconds.',
+          reference: 36,
+        },
+        {
+          title: 'Reference tone, heard by the microphone',
+          text: 'The microphone also hears the tone. The app shows it as a played note, in tune, next to the blue one.',
+          reference: 36,
+          trace: [{ dur: 1.0, rest: true }, { dur: 2.0, step: 36, cents: 0, vib: 0.2 }],
+        },
+        {
+          title: 'Level Ok',
+          text: 'The same B4 at −14¢ as "Slightly off". At ±20¢ it counts as in tune. The cents and the Hz still show the truth.',
+          level: 'ok',
+          trace: [{ dur: 3.0, step: 34, cents: -14, from: -20, tau: 0.4, vib: 2 }],
+        },
+        {
+          title: 'Precision menu open',
+          text: 'Three levels above the button. The bigger the center, the easier. Tap one to choose it and close the menu.',
+          open: 'precision',
+        },
+        {
+          title: 'Info open',
+          text: 'A card above the button, like the precision menu. Short facts and two links.',
+          open: 'info',
+        },
+        {
+          title: 'Microphone blocked',
+          text: 'The readout tells what to do, in red. The other errors (no microphone, microphone busy, listening stopped) use the same pattern. The reference tones still work.',
+          error: 'The microphone is blocked. Allow it in the site settings, then reload the page.',
+        },
+        {
+          title: 'Laptop: full screen',
+          text: 'The same layout as on the phone. The staff height sets the note size, so the notes are larger. The app column is at most 13 line spaces wide and centered, so the note stays near the key signature. The trace ends before the key signature.',
+          laptop: 'full',
+          trace: [
+            { dur: 0.65, step: 36, cents: 2 },
+            { dur: 0.1, rest: true },
+            { dur: 0.8, step: 35, cents: -3, from: -35, tau: 0.25 },
+            { dur: 0.1, rest: true },
+            { dur: 0.65, step: 34, cents: 1 },
+            { dur: 0.1, rest: true },
+            { dur: 0.6, step: A4, cents: 2, from: -8 },
+          ],
+        },
+        {
+          title: 'Laptop: half of the screen',
+          text: 'The browser window is next to another app. The column fills the narrower window. B4 at −14¢, level Good.',
+          laptop: 'half',
+          trace: [{ dur: 3.0, step: 34, cents: -14, from: -20, tau: 0.4, vib: 2 }],
+        },
+        {
+          title: 'Start screen',
+          text: 'The microphone opens only after the tap. Everything behind the card is blurred: it does not work yet.',
+          start: true,
+        },
+      ];
+
+      // ---- Situation → what to draw ----
+
+      function prepare(situation, sig) {
+        const out = { trace: [], current: null, reference: null, readoutOpacity: 1, keyChosen: !!situation.keyChosen };
+        const parts = situation.trace ?? [];
+        const total = parts.reduce((a, p) => a + p.dur, 0);
+        let t0 = 0;
+        let last = null;
+        for (const p of parts) {
+          if (!p.rest) {
+            const step = typeof p.step === 'function' ? p.step(sig) : p.step;
+            const target = p.cents ?? 0;
+            const from = p.from ?? target;
+            const vib = p.vib ?? 1.5;
+            for (let t = 0; t < p.dur; t += 1 / 60) {
+              const age = total - (t0 + t);
+              if (age > TRACE_SECONDS) continue;
+              const cents = target + (from - target) * Math.exp(-t / (p.tau ?? 0.12)) + vib * Math.sin(2 * Math.PI * 5.5 * t) * Math.min(1, t / 0.3);
+              out.trace.push({ age, step, cents, position: step + cents / 200 });
+            }
+            last = { step, cents: target, end: t0 + p.dur };
+          }
+          t0 += p.dur;
+        }
+        if (last) {
+          // Same fade as the app: full for 0.2 s after the sound, then out in 1.3 s.
+          const silence = total - last.end;
+          const opacity = silence < 0.2 ? 1 : Math.max(0, 1 - (silence - 0.2) / 1.3);
+          if (opacity > 0) {
+            out.current = { step: last.step, cents: last.cents, position: last.step + last.cents / 200, opacity, sounding: silence === 0 };
+            out.readoutOpacity = Math.max(opacity, 0.25);
+          }
+        }
+        if (situation.reference) out.reference = { step: situation.reference, opacity: 0.9 };
+        return out;
+      }
+
+      // ---- Layout ----
+
+      function makeLayout(W, H) {
+        const u = Math.min(H / RANGE, W / UNITS);
+        const sp = Math.min(H / RANGE, u * MAX_STRETCH);
+        const L = { W, H, u, sp };
+        L.left = EDGE * u;
+        L.right = W - EDGE * u;
+        L.noteX = L.right - (LEDGER + REF_GAP) * u;
+        L.refX = (L.noteX + W) / 2; // the tapped note: midway between the played note and the screen edge
+        L.y = (step) => H / 2 - ((step - CENTER_STEP) * sp) / 2;
+        return L;
+      }
+
+      // ---- Drawing ----
+
+      function at(ctx, x, y, k, draw) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.scale(k, k);
+        draw();
+        ctx.restore();
+      }
+      function seg(ctx, x0, y0, x1, y1) {
+        ctx.beginPath();
+        ctx.moveTo(x0, y0);
+        ctx.lineTo(x1, y1);
+        ctx.stroke();
+      }
+
+      // Monoline accidentals: one path and one stroke each, so crossings are not darker.
+      function sharp(ctx, x, y, k, color) {
+        at(ctx, x, y, k, () => {
+          ctx.strokeStyle = color;
+          ctx.lineWidth = 0.15;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(-0.22, -1.0);
+          ctx.lineTo(-0.22, 1.15);
+          ctx.moveTo(0.22, -1.15);
+          ctx.lineTo(0.22, 1.0);
+          ctx.moveTo(-0.5, -0.28);
+          ctx.lineTo(0.5, -0.5);
+          ctx.moveTo(-0.5, 0.5);
+          ctx.lineTo(0.5, 0.28);
+          ctx.stroke();
+        });
+      }
+      function flat(ctx, x, y, k, color) {
+        at(ctx, x, y, k, () => {
+          ctx.strokeStyle = color;
+          ctx.lineWidth = 0.15;
+          ctx.lineCap = 'round';
+          ctx.lineJoin = 'round';
+          ctx.beginPath();
+          ctx.moveTo(-0.3, -1.8);
+          ctx.lineTo(-0.3, 0.55);
+          ctx.bezierCurveTo(0.1, 0.35, 0.6, 0.05, 0.45, -0.22);
+          ctx.bezierCurveTo(0.3, -0.5, -0.05, -0.35, -0.3, -0.05);
+          ctx.stroke();
+        });
+      }
+
+      const head = (ctx, L, x, y) => {
+        ctx.beginPath();
+        ctx.ellipse(x, y, 0.56 * L.sp, 0.44 * L.sp, 0, 0, 2 * Math.PI);
+      };
+
+      const ledgerSteps = (step) => [26, 28, 40, 42].filter((s) => (s <= 28 && s >= step) || (s >= 40 && s <= step));
+
+      // Ledger lines: solid, the same as the staff lines.
+      function ledgerLines(ctx, L, x, step, color) {
+        const half = LEDGER * L.u;
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 1.5;
+        for (const s of ledgerSteps(step)) seg(ctx, x - half, L.y(s), x + half, L.y(s));
+      }
+
+      // Remove the helper dots where a ledger line goes, so that the line looks solid.
+      function clearDots(ctx, L, x, step, opacity) {
+        const half = LEDGER * L.u + 3;
+        ctx.save();
+        ctx.globalCompositeOperation = 'destination-out';
+        ctx.globalAlpha = opacity;
+        for (const s of ledgerSteps(step)) ctx.fillRect(x - half, L.y(s) - 3, 2 * half, 6);
+        ctx.restore();
+      }
+
+      // Where the key signature ends: the trace fades out fast from here to the end of the lines.
+      const sigEnd = (L, sig) => L.left + Math.max(0.6, 0.45 + (sig.length - 1) * SIG_STEP + 0.5 * SIG_SIZE + 0.15) * L.sp;
+
+      // Equal dots. Each dot is the mean pitch of a short time slice, so vibrato and noise do not show.
+      // The dots move left at a fixed speed. They fade slowly with age (to 0 at 3 s),
+      // and fast over the key signature, so that no dot goes past the start of the lines.
+      function beads(L, trace, sig) {
+        const speed = TRACE_SPEED * L.sp; // px per second
+        const r = Math.max(2.5, 0.085 * L.sp);
+        const slice = (3.4 * r) / speed;
+        const stop = L.left + r; // the dot edge touches the line start
+        const fastFrom = Math.max(sigEnd(L, sig), stop + 1);
+        const slices = new Map();
+        for (const p of trace) {
+          const i = Math.floor(p.age / slice);
+          if (!slices.has(i)) slices.set(i, []);
+          slices.get(i).push(p);
+        }
+        const out = [];
+        for (const [i, ps] of slices) {
+          const age = (i + 0.5) * slice;
+          const pos = ps.reduce((a, p) => a + p.position, 0) / ps.length;
+          const cents = ps.reduce((a, p) => a + p.cents, 0) / ps.length;
+          const x = L.noteX - age * speed;
+          if (x <= stop || age >= TRACE_SECONDS) continue;
+          const slow = 1 - (age / TRACE_SECONDS) ** 2;
+          const fast = Math.min(1, (x - stop) / (fastFrom - stop));
+          out.push({ x, y: L.y(pos), r, color: tuningColor(cents), alpha: 0.95 * slow * fast });
+        }
+        return out;
+      }
+
+      function drawStaff(ctx, L, d, sig) {
+        const { sp } = L;
+
+        // Ledger-line positions: dotted.
+        ctx.strokeStyle = rgba(FG, 0.22);
+        ctx.lineWidth = 2;
+        ctx.lineCap = 'round';
+        ctx.setLineDash([0, 9]);
+        for (const s of [26, 28, 40, 42]) seg(ctx, L.left, L.y(s), L.right, L.y(s));
+        ctx.setLineDash([]);
+        ctx.lineCap = 'butt';
+        if (d.reference) clearDots(ctx, L, L.refX, d.reference.step, d.reference.opacity);
+        if (d.current) clearDots(ctx, L, L.noteX, d.current.step, d.current.opacity);
+
+        // Staff lines: hairlines.
+        ctx.strokeStyle = rgba(FG, 0.42);
+        ctx.lineWidth = 1.5;
+        for (let s = 30; s <= 38; s += 2) seg(ctx, L.left, L.y(s), L.right, L.y(s));
+
+        // Trace, under the key signature.
+        for (const b of beads(L, d.trace, sig)) {
+          ctx.globalAlpha = b.alpha;
+          ctx.fillStyle = b.color;
+          ctx.beginPath();
+          ctx.arc(b.x, b.y, b.r, 0, 2 * Math.PI);
+          ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+
+        // Key signature. Each accidental on its own opaque layer, then put on with its opacity.
+        const current = d.current;
+        const m = ctx.getTransform();
+        sig.forEach(([acc, step], i) => {
+          const layer = document.createElement('canvas');
+          layer.width = ctx.canvas.width;
+          layer.height = ctx.canvas.height;
+          const lc = layer.getContext('2d');
+          lc.setTransform(m);
+          (acc > 0 ? sharp : flat)(lc, L.left + 0.45 * sp + i * SIG_STEP * sp, L.y(step), SIG_SIZE * sp, rgba(FG, 1));
+          const active = current && step % 7 === current.step % 7;
+          ctx.save();
+          ctx.setTransform(1, 0, 0, 1, 0, 0);
+          ctx.globalAlpha = !current ? (d.keyChosen ? SIG_CHOSEN : SIG_IDLE) : active ? SIG_ACTIVE : SIG_FAINT;
+          ctx.drawImage(layer, 0, 0);
+          ctx.restore();
+        });
+
+        // Reference tone (tapped), in its own column on the right.
+        if (d.reference) {
+          const r = d.reference;
+          ctx.globalAlpha = r.opacity;
+          ledgerLines(ctx, L, L.refX, r.step, ACCENT);
+          ctx.fillStyle = ACCENT;
+          head(ctx, L, L.refX, L.y(r.step));
+          ctx.fill();
+          ctx.globalAlpha = 1;
+        }
+
+        if (!current) return;
+        const color = tuningColor(current.cents);
+        const yT = L.y(current.step);
+        const y = L.y(current.position);
+        ctx.globalAlpha = current.opacity;
+
+        // Target: a ring at the exact line or space.
+        ledgerLines(ctx, L, L.noteX, current.step, rgba(FG, 0.42));
+        ctx.strokeStyle = rgba(FG, 0.45);
+        ctx.lineWidth = 1.75;
+        head(ctx, L, L.noteX, yT);
+        ctx.stroke();
+
+        // Played note.
+        ctx.fillStyle = color;
+        head(ctx, L, L.noteX, y);
+        ctx.fill();
+
+        // Chevron: the way to go, when outside the limit.
+        if (Math.abs(current.cents) > TOL) {
+          const dir = current.cents < 0 ? -1 : 1; // −1: play higher, the chevron points up
+          const tipY = y + dir * sp * 0.95;
+          const a = 0.3 * sp;
+          ctx.strokeStyle = color;
+          ctx.lineWidth = Math.max(2.5, sp * 0.07);
+          ctx.lineCap = 'round';
+          ctx.lineJoin = 'round';
+          ctx.beginPath();
+          ctx.moveTo(L.noteX - a, tipY - dir * a * 0.7);
+          ctx.lineTo(L.noteX, tipY);
+          ctx.lineTo(L.noteX + a, tipY - dir * a * 0.7);
+          ctx.stroke();
+        }
+        ctx.globalAlpha = 1;
+      }
+
+      // ---- Phone HTML ----
+
+      const CHEVRON =
+        '<svg viewBox="0 0 14 14"><path d="M3 5.5 7 9.5 11 5.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+      const FIRST_ROW = ['C', 'G', 'D', 'A', 'E', 'F', 'B♭'];
+
+      // Precision: a target. The bigger the center, the easier the level.
+      function levelIcon(id) {
+        const ring = (r) => `<circle cx="12" cy="12" r="${r}" fill="none" stroke="currentColor" stroke-width="1.8"/>`;
+        const dot = { ok: 4.2, good: 2.6, max: 1.3 }[id];
+        return `<svg viewBox="0 0 24 24" aria-hidden="true">${ring(10)}${ring(6.2)}<circle cx="12" cy="12" r="${dot}" fill="currentColor"/></svg>`;
+      }
+      const INFO_ICON =
+        '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="6.5" r="1.6" fill="currentColor"/><path d="M12 11v8" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>';
+      const FEEDBACK_ICON =
+        '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M5 5h14a1.5 1.5 0 0 1 1.5 1.5v9A1.5 1.5 0 0 1 19 17h-8l-4.5 3.5V17H5a1.5 1.5 0 0 1-1.5-1.5v-9A1.5 1.5 0 0 1 5 5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>';
+      const MIC_ICON =
+        '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
+      const CODE_ICON =
+        '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M8 7 3 12l5 5M16 7l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+      function phoneHtml(keyName, sig, situation, d) {
+        const level = situation.level ?? 'good';
+        const open = situation.open ?? '';
+        const keys =
+          FIRST_ROW.map((k) => `<span class="${k === keyName ? 'on' : ''}">${k}</span>`).join('') +
+          (FIRST_ROW.includes(keyName) ? `<span class="more">${CHEVRON}</span>` : `<span class="more on">${keyName}${CHEVRON}</span>`);
+
+        let readout = '<span class="idle">Play a note…</span>';
+        if (situation.error) readout = `<span class="error">${situation.error}</span>`;
+        else if (d.current) {
+          const n = noteAt(sig, d.current.step);
+          const cents = Math.round(d.current.cents);
+          const inTune = Math.abs(cents) <= TOL;
+          const status = inTune ? 'in tune' : cents < 0 ? 'too low' : 'too high';
+          readout = `<div class="main" style="opacity:${d.readoutOpacity}">
+            <span class="note">${n.name}</span>
+            <span class="verdict"><span class="status" style="color:${tuningColor(inTune ? 0 : cents)}">${status}</span><span class="cents">${cents >= 0 ? '+' : '−'}${Math.abs(cents)}¢</span></span>
+            <span class="hz target">${n.hz.toFixed(1)} Hz</span>
+            <span class="hz played">${(n.hz * 2 ** (cents / 1200)).toFixed(1)} Hz</span>
+          </div>`;
+        }
+
+        let corners = `<span class="corner left ${open === 'precision' ? 'on' : ''}">${levelIcon(level)}</span>
+          <span class="corner right ${open === 'info' ? 'on' : ''}">${INFO_ICON}</span>`;
+        if (open === 'precision') {
+          corners += `<div class="menu">${LEVELS.map(
+            (l) => `<div class="level"><span class="icon ${l.id === level ? 'on' : ''}">${levelIcon(l.id)}</span>
+              <span class="tip">${l.name}<small>±${l.cents}¢</small></span></div>`,
+          ).join('')}</div>`;
+        }
+        const info = `<div class="info">
+          <h2>Pitch, Please!</h2>
+          <p>Play the violin and see if each note is in tune.</p>
+          <ul>
+            <li>Tap a line or a space to hear its note.</li>
+            <li>The sound stays on this device. Nothing is recorded or sent.</li>
+          </ul>
+          <div class="link">${FEEDBACK_ICON}Send feedback</div>
+          <div class="link">${CODE_ICON}Source code<small>v0.1</small></div>
+        </div>`;
+        const start = `<div class="overlay"><div class="card">
+          <p class="lead">Play the violin and see if each note is in tune.</p>
+          <span class="go">Start</span>
+          <p class="privacy">${MIC_ICON}<span>The microphone is used only inside this page. Nothing is recorded or sent anywhere.</span></p>
+        </div></div>`;
+
+        const sounding = d.current?.sounding || (d.reference && !situation.trace);
+        const column = `<div class="column">
+          <header class="controls">
+            <div class="keys">${keys}</div>
+            <div class="row">
+              <span class="sensitivity">Sensitivity <span class="slider"></span></span>
+              <span class="meter"><i style="width:${sounding ? 72 : 6}%"></i></span>
+            </div>
+          </header>
+          <main class="staff-box"><canvas></canvas></main>
+          <section class="readout">${readout}${corners}</section>
+          ${open === 'info' ? info : ''}
+        </div>`;
+        const playing = d.current ? 'playing' : '';
+        if (situation.laptop) {
+          return `<div class="laptop ${situation.laptop}"><div class="display"><div class="desk">
+            <div class="menubar"><b>Browser</b><span>File</span><span>Edit</span><span>View</span><span style="margin-left:auto">9:41</span></div>
+            <div class="window">
+              <div class="chrome"><span class="dots"><i></i><i></i><i></i></span><div class="tabs"><span class="tab">Pitch, Please!</span></div><div class="url">pitch-please</div></div>
+              <div class="screen ${playing}">${column}${situation.start ? start : ''}</div>
+            </div>
+          </div></div><div class="base"></div></div>`;
+        }
+        return `<div class="phone"><div class="screen ${playing}">
+          <i class="cam"></i>
+          <div class="status-bar">9:41</div>
+          ${column}
+          <div class="nav"><i></i></div>
+          ${situation.start ? start : ''}
+        </div></div>`;
+      }
+
+      // ---- Page ----
+
+      const CHOICES = {
+        key: [['D', 'D'], ['E♭', 'E♭'], ['F♯', 'F♯']],
+        size: [['0.55', 'Small'], ['0.776', 'Real'], ['1', 'Large']],
+      };
+      const params = new URLSearchParams(location.search);
+      const view = { key: params.get('key') ?? 'D', size: params.get('size') ?? '0.776' };
+      const pick = params.get('pick');
+      if (params.has('bare')) document.body.classList.add('bare');
+
+      for (const seg of document.querySelectorAll('.seg')) {
+        const name = seg.dataset.name;
+        for (const [value, label] of CHOICES[name]) {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.textContent = label;
+          b.dataset.value = value;
+          b.addEventListener('click', () => {
+            view[name] = value;
+            history.replaceState(null, '', `?${new URLSearchParams(view)}`);
+            render();
+          });
+          seg.append(b);
+        }
+      }
+
+      function render() {
+        for (const b of document.querySelectorAll('.seg button')) {
+          b.setAttribute('aria-pressed', String(view[b.parentElement.dataset.name] === b.dataset.value));
+        }
+        document.documentElement.style.setProperty('--s', view.size);
+        const sig = KEYS[view.key];
+        const grid = document.getElementById('grid');
+        grid.innerHTML = '';
+        SITUATIONS.forEach((situation, i) => {
+          if (pick !== null && Number(pick) !== i) return;
+          TOL = LEVELS.find((l) => l.id === (situation.level ?? 'good')).cents;
+          const d = prepare(situation, sig);
+          const fig = document.createElement('figure');
+          const wide = situation.laptop ? 'wide' : '';
+          fig.className = wide;
+          fig.innerHTML = `<div class="frame ${wide}">${phoneHtml(view.key, sig, situation, d)}</div>
+            <figcaption><b>${i + 1} · ${situation.title}</b>${situation.text}</figcaption>`;
+          grid.append(fig);
+          const canvas = fig.querySelector('canvas');
+          const box = canvas.parentElement;
+          // The staff height sets the line space. Limit the column width to COLUMN_SP line spaces.
+          const column = fig.querySelector('.column');
+          column.style.maxWidth = `${Math.round((COLUMN_SP * box.clientHeight) / RANGE)}px`;
+          const W = box.clientWidth;
+          const H = box.clientHeight;
+          const scale = 3;
+          canvas.width = W * scale;
+          canvas.height = H * scale;
+          const ctx = canvas.getContext('2d');
+          ctx.setTransform(scale, 0, 0, scale, 0, 0);
+          drawStaff(ctx, makeLayout(W, H), d, sig);
+        });
+      }
+      render();
+    </script>
+  </body>
+</html>
