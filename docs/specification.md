@@ -1,5 +1,59 @@
 # Specification
 
+## Users
+
+### Who
+
+- Adult violin beginners in their first months, who practice with determination
+- They have a teacher, and they practice alone at home between lessons
+- They know how to read notes on the staff, but they read slowly
+- They play simple songs: one note at a time, string changes, first position (fingers 0–4), sometimes a little higher on the E string
+- They do not have a trained ear yet, and their fingers are not yet precise enough to correct the pitch by themselves
+
+### Problem
+
+- Without a teacher, it is hard to remember how each note must sound
+- On the violin, a finger can move a little, and then the whole sequence goes out of tune without the player noticing it
+- Tuner apps show a note name and a gauge, and they are made to tune the open strings
+- This app connects the paper notes with the sound: it shows where the played note is on the staff, in the selected key
+
+### How they practice
+
+- In a quiet room, with paper notes on a music stand or a table. They look at the paper most of the time
+- On a phone, the app is on the main screen. With a laptop, the app is on a larger screen and easier to see
+- The device is on a table or a stand, about 1 m away
+- They may practice outside of home, where having only a phone is likely 
+
+### What they want
+
+- Clear feedback now, about the note they play now
+- The good moment when a note that was wrong becomes right
+- No scores, no counters, and no history of results: they don't want another Duolingo
+
+### What makes them stop
+
+- Pitch detection that is wrong or unstable
+- A display that flickers
+- Reference tones that do not sound correct
+- An app that shows an error after they did their best: the app must encourage, not punish
+- Later, when they play more complex music (expected)
+
+### Design principles
+
+- Clarity first, fun second, but fun is still important
+- Readable in a quick glance from about 1 m, between looks at the paper notes
+- Calm: no flicker, nothing moves without a reason
+- The staff looks like the paper notes, so that the player can compare them easily
+- Honest and kind feedback: the precision matches a beginner
+
+### Not for
+
+- Teaching how to read notes, or teaching violin technique
+- Tuning the open strings (other apps do it well)
+- Children, advanced players, and other instruments
+- Progress tracking over days
+
+
 ## Platforms and hosting
 
 - Serverless: static web app hosted by GitHub Pages
@@ -58,3 +112,6 @@
 ## Todo's
 
 - Language support? English only for now
+- Precision levels for beginners, for example "ok" (±20 cents), "good" (±10 cents), and "max" (±5 cents). Today "in tune" is always ±5 cents, which is hard for a beginner
+- A helper with the note name in another naming system (for example Do, Re, Mi) in the readout, to help remember the names
+- The staff design: choose it with the design principles above
