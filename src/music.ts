@@ -126,7 +126,8 @@ export class MajorKey {
   }
 }
 
-export const KEYS: readonly MajorKey[] = [
+/** The keys in the first row of the key bar. */
+export const MAIN_KEYS: readonly MajorKey[] = [
   new MajorKey('C', 0),
   new MajorKey('G', 1),
   new MajorKey('D', 2),
@@ -135,3 +136,14 @@ export const KEYS: readonly MajorKey[] = [
   new MajorKey('F', -1),
   new MajorKey('B♭', -2),
 ];
+
+/** The second row of the key bar (SECOND_ROW in docs/styles.html). TODO: confirm the choice. */
+export const MORE_KEYS: readonly MajorKey[] = [
+  new MajorKey('B', 5),
+  new MajorKey('F♯', 6),
+  new MajorKey('E♭', -3),
+  new MajorKey('A♭', -4),
+];
+
+export const KEYS: readonly MajorKey[] = [...MAIN_KEYS, ...MORE_KEYS];
+export const DEFAULT_KEY = MAIN_KEYS[2]; // D major

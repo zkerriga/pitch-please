@@ -1,26 +1,24 @@
+/* The look is in docs/styles.html. Dark theme only. */
+
 :root {
-  color-scheme: light dark;
-  --bg: #efede6;
-  --fg: #1a1a1a;
-  --muted: #6b6b6b;
-  --panel: #dedad0;
-  --accent: #007aff;
+  color-scheme: dark;
+  --bg: #1c1c1e;
+  --fg: #f2f2f2;
+  --muted: #9a9a9a;
+  --panel: #3a3a3c;
+  --sheet: #2c2c2e;
+  --accent: #0a84ff;
+  --error: #ff453a;
   font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   -webkit-text-size-adjust: 100%;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #1c1c1e;
-    --fg: #f2f2f2;
-    --muted: #9a9a9a;
-    --panel: #3a3a3c;
-    --accent: #0a84ff;
-  }
-}
-
 * {
   box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
 }
 
 html,
@@ -38,7 +36,8 @@ body {
   overscroll-behavior: none;
   background: var(--bg);
   color: var(--fg);
-  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) max(8px, env(safe-area-inset-bottom))
+    env(safe-area-inset-left);
   -webkit-user-select: none;
   user-select: none;
   -webkit-tap-highlight-color: transparent;
@@ -46,95 +45,200 @@ body {
 
 button,
 input,
-label {
+label,
+a {
   font: inherit;
   color: inherit;
   touch-action: manipulation;
 }
 
-/* Controls */
-
-.controls {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 18px;
-  padding: 8px 14px;
-}
-
-.keys {
-  display: flex;
-  background: var(--panel);
-  border-radius: 9px;
-  padding: 2px;
-}
-
-.keys button {
-  min-width: 40px;
-  min-height: 34px;
-  padding: 0 8px;
+button {
   border: 0;
-  border-radius: 7px;
-  background: transparent;
-  font-weight: 600;
+  background: none;
+  padding: 0;
   cursor: pointer;
 }
 
-.keys button[aria-pressed='true'] {
+/* The app column: full width on a phone. On a wide screen, at most COLUMN_SP line spaces wide
+   (set by the script from the staff height), centered. */
+
+.column {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Top block */
+
+.controls {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 12px 4px;
+}
+
+.keys,
+.more-keys {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 2px;
+  padding: 2px;
+  border-radius: 10px;
+  background: var(--panel);
+}
+
+.keys button,
+.more-keys button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-width: 0;
+  min-height: 40px;
+  border-radius: 8px;
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.keys button[aria-pressed='true'],
+.more-keys button[aria-pressed='true'] {
   background: var(--accent);
   color: #fff;
 }
 
-.toggle,
+.keys .more {
+  color: var(--muted);
+}
+
+.keys .more[aria-pressed='true'] {
+  color: #fff;
+}
+
+.keys svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+}
+
+/* Open: the chevron points up. */
+.keys .more[aria-expanded='true'] svg {
+  transform: rotate(180deg);
+}
+
+/* The second row of keys: the same panel, one row lower. It covers the Sensitivity row
+   and does not take space, so the staff does not change size. */
+.keys {
+  position: relative;
+}
+
+.keys:has(.more-keys:not([hidden])) {
+  border-radius: 10px 10px 0 0;
+}
+
+.more-keys {
+  position: absolute;
+  z-index: 3;
+  top: 100%;
+  left: 0;
+  right: 0;
+  padding-top: 0;
+  border-radius: 0 0 10px 10px;
+  box-shadow: 0 12px 20px -8px rgba(0, 0, 0, 0.6);
+  transition: opacity 1s ease-in;
+}
+
+/* After 10 s without key taps or reference tones, the row fades out slowly (KEYS_FADE_SECONDS). */
+.more-keys.closing {
+  opacity: 0;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 34px;
+}
+
 .sensitivity {
+  flex: 1;
   display: flex;
   align-items: center;
   gap: 8px;
-  min-height: 34px;
   cursor: pointer;
 }
 
-.toggle input {
-  width: 20px;
-  height: 20px;
+.sensitivity input {
+  --fill: 50%;
+  flex: 1;
+  min-width: 0;
+  height: 24px;
   margin: 0;
-  accent-color: var(--accent);
+  background: transparent;
+  -webkit-appearance: none;
+  appearance: none;
+  cursor: pointer;
 }
 
-.sensitivity input {
-  width: 120px;
-  margin: 0;
-  accent-color: var(--accent);
+.sensitivity input::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 2px;
+  background:
+    linear-gradient(var(--accent), var(--accent)) 0 / var(--fill) 100% no-repeat,
+    var(--panel);
+}
+
+.sensitivity input::-webkit-slider-thumb {
+  width: 16px;
+  height: 16px;
+  margin-top: -6px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--accent);
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.sensitivity input::-moz-range-track {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--panel);
+}
+
+.sensitivity input::-moz-range-progress {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--accent);
+}
+
+.sensitivity input::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--accent);
 }
 
 .meter {
-  width: 80px;
+  width: 40px;
   height: 8px;
   border-radius: 4px;
   background: var(--panel);
   overflow: hidden;
 }
 
-.meter div {
+.meter i {
+  display: block;
   width: 0;
   height: 100%;
   background: var(--accent);
 }
 
-.hint {
-  margin-left: auto;
-  color: var(--muted);
-  font-size: 0.9rem;
-}
-
-/* Staff and readout */
-
-.stage {
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-}
+/* Staff */
 
 .staff-box {
   position: relative;
@@ -153,195 +257,293 @@ label {
   cursor: pointer;
 }
 
+/* Bottom block */
+
 .readout {
-  height: 90px;
+  position: relative;
+  height: 78px;
+  flex: none;
   display: flex;
-  align-items: baseline;
+  flex-direction: column;
+  align-items: center;
   justify-content: center;
-  flex-wrap: wrap;
-  column-gap: 22px;
-  padding: 10px 16px 0;
+  padding: 0 12px;
   white-space: nowrap;
 }
 
-.note {
-  font-size: 54px;
-  font-weight: 700;
+.readout .main {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  column-gap: 16px;
+  align-items: center;
 }
 
-.cents {
-  font-size: 40px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
+.note {
+  justify-self: end;
+  font-size: 46px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.verdict {
+  justify-self: start;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  line-height: 1.1;
 }
 
 .status {
-  font-size: 24px;
+  font-size: 20px;
+  font-weight: 600;
 }
 
-.hz {
-  font-size: 18px;
+.cents {
+  font-size: 16px;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
 }
 
+.hz {
+  margin-top: 4px;
+  font-size: 13px;
+  line-height: 1;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.hz.target {
+  justify-self: end;
+}
+
+.hz.played {
+  justify-self: start;
+}
+
 .idle {
-  font-size: 30px;
+  font-size: 26px;
   color: var(--muted);
 }
 
 .error {
-  align-self: center;
-  white-space: normal;
-  color: #d70015;
-  font-size: 16px;
-  text-align: center;
-}
-
-.readout.empty .note,
-.readout.empty .cents,
-.readout.empty .status,
-.readout.empty .hz,
-.readout:not(.empty) .idle,
-.readout.has-error .idle {
-  display: none;
-}
-
-.rotate {
-  display: none;
+  max-width: 280px;
   margin: 0;
-  padding: 8px;
+  white-space: normal;
   text-align: center;
+  font-size: 15px;
+  line-height: 1.3;
+  color: var(--error);
+}
+
+.error.action {
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* Corner buttons: precision (left) and info (right) */
+
+.corner {
+  position: absolute;
+  top: 50%;
+  width: 44px;
+  height: 44px;
+  margin-top: -22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--panel);
+  color: var(--fg);
+}
+
+.corner.left {
+  left: 12px;
+}
+
+.corner.right {
+  right: 12px;
+}
+
+.corner svg,
+.level svg {
+  width: 26px;
+  height: 26px;
+}
+
+.corner[aria-expanded='true'],
+.level[aria-pressed='true'] .icon {
+  background: var(--accent);
+  color: #fff;
+}
+
+/* Faint while a note shows, as the key signature. */
+.playing .corner:not([aria-expanded='true']) {
+  opacity: 0.25;
+}
+
+.menu {
+  position: absolute;
+  z-index: 1;
+  left: 12px;
+  bottom: calc(50% + 32px);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.level {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.level .icon {
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--panel);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+}
+
+.level .tip {
+  padding: 5px 10px;
+  border-radius: 8px;
+  background: var(--panel);
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+}
+
+.level .tip small {
+  margin-left: 4px;
+  font-size: 13px;
+  font-weight: 500;
   color: var(--muted);
 }
 
-/* Phones in landscape: little height, so the readout moves to the right of the staff. */
-@media (orientation: landscape) and (max-height: 540px) {
-  .controls {
-    gap: 6px 14px;
-    padding: 6px 12px;
-  }
-  .hint {
-    display: none;
-  }
-  .keys button {
-    min-width: 36px;
-  }
-  .sensitivity input {
-    width: 90px;
-  }
-  .meter {
-    width: 48px;
-  }
-  .stage {
-    flex-direction: row;
-  }
-  .readout {
-    width: 150px;
-    height: auto;
-    flex-direction: column;
-    flex-wrap: nowrap;
-    align-items: center;
-    justify-content: center;
-    gap: 2px;
-    padding: 0 8px;
-  }
-  .note {
-    font-size: 42px;
-  }
-  .cents {
-    font-size: 30px;
-  }
-  .status {
-    font-size: 18px;
-  }
-  .hz {
-    font-size: 13px;
-  }
-  .idle {
-    font-size: 20px;
-    white-space: normal;
-    text-align: center;
-  }
+/* Info card: above the info button */
+
+.info {
+  position: absolute;
+  z-index: 1;
+  right: 12px;
+  bottom: 80px;
+  width: 300px;
+  max-width: calc(100% - 24px);
+  padding: 18px 18px 16px;
+  border-radius: 16px;
+  background: var(--sheet);
+  font-size: 15px;
+  line-height: 1.4;
+  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.4);
 }
 
-/* Phones in portrait: everything still works, but the staff is small. */
-@media (orientation: portrait) and (max-width: 600px) {
-  .hint {
-    display: none;
-  }
-  .rotate {
-    display: block;
-  }
-  .readout {
-    column-gap: 14px;
-  }
-  .note {
-    font-size: 40px;
-  }
-  .cents {
-    font-size: 30px;
-  }
-  .status {
-    font-size: 18px;
-  }
-  .hz {
-    display: none;
-  }
+.info h2 {
+  margin: 0 0 4px;
+  font-size: 20px;
 }
 
-/* Start screen */
+.info p {
+  margin: 0 0 10px;
+  color: var(--muted);
+}
+
+.info ul {
+  margin: 0 0 12px;
+  padding-left: 18px;
+}
+
+.info li {
+  margin-bottom: 4px;
+}
+
+.info .link {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding-top: 10px;
+  border-top: 1px solid color-mix(in srgb, var(--muted) 30%, transparent);
+  color: var(--accent);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.info .link + .link {
+  min-height: 34px;
+  border-top: 0;
+}
+
+.info .link small {
+  margin-left: auto;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+/* Start screen: the same card as info. The blur shows that the app does not work yet. */
 
 .overlay {
   position: fixed;
   inset: 0;
+  z-index: 2;
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 16px;
-  background: rgba(0, 0, 0, 0.45);
-}
-
-.overlay[hidden] {
-  display: none;
+  background: rgba(0, 0, 0, 0.2);
+  backdrop-filter: blur(7px);
+  -webkit-backdrop-filter: blur(7px);
 }
 
 .card {
-  max-width: 440px;
-  padding: 20px 24px;
+  width: 300px;
+  padding: 18px 18px 16px;
   border-radius: 16px;
-  background: var(--bg);
-  text-align: center;
-}
-
-.card h1 {
-  margin: 0 0 8px;
-  font-size: 26px;
-}
-
-.card p {
-  margin: 0 0 14px;
+  background: var(--sheet);
+  font-size: 15px;
   line-height: 1.4;
+  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.4);
 }
 
-.card .small {
-  margin: 14px 0 0;
-  font-size: 13px;
-  color: var(--muted);
+.card .lead {
+  margin: 0 0 14px;
+  font-size: 17px;
+  font-weight: 600;
 }
 
-#start-button {
-  min-width: 160px;
+.card .go {
+  display: block;
+  width: 100%;
   padding: 12px 24px;
-  border: 0;
   border-radius: 12px;
   background: var(--accent);
   color: #fff;
+  text-align: center;
   font-size: 20px;
   font-weight: 600;
-  cursor: pointer;
 }
 
-#start-button:disabled {
+.card .go:disabled {
   opacity: 0.5;
+}
+
+.card .privacy {
+  display: flex;
+  gap: 8px;
+  margin: 14px 0 0;
+  padding-top: 12px;
+  border-top: 1px solid color-mix(in srgb, var(--muted) 30%, transparent);
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.card .privacy svg {
+  flex: none;
+  margin-top: 1px;
 }

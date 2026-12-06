@@ -3,7 +3,8 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="description" content="Play violin, see how correct your pitch is" />
+    <meta name="description" content="Play the violin and see if each note is in tune." />
+    <meta name="color-scheme" content="dark" />
     <meta name="theme-color" content="#1c1c1e" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -15,39 +16,97 @@
     <script type="module" src="/src/main.ts"></script>
   </head>
   <body>
-    <header class="controls">
-      <div class="keys" id="keys" role="group" aria-label="Major scale"></div>
-      <label class="toggle"><input type="checkbox" id="trace" /> Trace</label>
-      <label class="sensitivity">
-        <span>Sensitivity</span>
-        <input type="range" id="sensitivity" min="0" max="1" step="0.01" />
-      </label>
-      <div class="meter" aria-hidden="true"><div id="level"></div></div>
-      <span class="hint">Tap the staff to hear a note</span>
-    </header>
+    <div class="column" id="column">
+      <header class="controls">
+        <div class="keys" id="keys" role="group" aria-label="Major key">
+          <!-- The second row: it opens over the Sensitivity row, so the staff does not change size. -->
+          <div class="more-keys" id="more-keys" role="group" aria-label="More keys" hidden></div>
+        </div>
+        <div class="row">
+          <label class="sensitivity">
+            <span>Sensitivity</span>
+            <input type="range" id="sensitivity" min="0" max="1" step="0.01" />
+          </label>
+          <div class="meter" aria-hidden="true"><i id="level"></i></div>
+        </div>
+      </header>
 
-    <main class="stage">
-      <div class="staff-box" id="staff-box">
+      <main class="staff-box" id="staff-box">
         <canvas id="staff" aria-label="Music staff. Tap a line or a space to hear its note"></canvas>
-      </div>
-      <section class="readout" id="readout">
-        <span class="note" id="note"></span>
-        <span class="cents" id="cents"></span>
-        <span class="status" id="status"></span>
-        <span class="hz" id="hz"></span>
-        <span class="idle" id="idle">Play a note…</span>
-        <span class="error" id="error" hidden></span>
-      </section>
-    </main>
+      </main>
 
-    <p class="rotate">Turn your device sideways for a larger staff</p>
+      <section class="readout" id="readout" aria-live="polite">
+        <div class="main" id="reading" hidden>
+          <span class="note" id="note"></span>
+          <span class="verdict"><span class="status" id="status"></span><span class="cents" id="cents"></span></span>
+          <span class="hz target" id="hz-target"></span>
+          <span class="hz played" id="hz-played"></span>
+        </div>
+        <span class="idle" id="idle">Play a note…</span>
+        <p class="error" id="error" hidden></p>
+
+        <button type="button" class="corner left" id="precision-button" aria-label="Precision" aria-expanded="false"></button>
+        <div class="menu" id="precision-menu" role="group" aria-label="Precision" hidden></div>
+        <button type="button" class="corner right" id="info-button" aria-label="About" aria-expanded="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="6.5" r="1.6" fill="currentColor" />
+            <path d="M12 11v8" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" />
+          </svg>
+        </button>
+      </section>
+
+      <div class="info" id="info" hidden>
+        <h2>Pitch, Please!</h2>
+        <p>Play the violin and see if each note is in tune.</p>
+        <ul>
+          <li>Tap a line or a space to hear its note.</li>
+          <li>The sound stays on this device. Nothing is recorded or sent.</li>
+        </ul>
+        <a class="link" id="feedback-link" target="_blank" rel="noopener">
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+            <path
+              d="M5 5h14a1.5 1.5 0 0 1 1.5 1.5v9A1.5 1.5 0 0 1 19 17h-8l-4.5 3.5V17H5a1.5 1.5 0 0 1-1.5-1.5v-9A1.5 1.5 0 0 1 5 5z"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linejoin="round"
+            />
+          </svg>
+          Send feedback
+        </a>
+        <a class="link" id="source-link" target="_blank" rel="noopener">
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+            <path
+              d="M8 7 3 12l5 5M16 7l5 5-5 5"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+          </svg>
+          Source code<small id="version"></small>
+        </a>
+      </div>
+    </div>
 
     <div class="overlay" id="start">
       <div class="card">
-        <h1>Pitch, Please!</h1>
-        <p id="start-text">Play violin, see how correct your pitch is</p>
-        <button type="button" id="start-button">Start</button>
-        <p class="small">The microphone is used only inside this page. Nothing is recorded or sent anywhere.</p>
+        <p class="lead" id="start-text">Play the violin and see if each note is in tune.</p>
+        <button type="button" class="go" id="start-button">Start</button>
+        <p class="privacy">
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+            <rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.8" />
+            <path
+              d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+            />
+          </svg>
+          <span>The microphone is used only inside this page. Nothing is recorded or sent anywhere.</span>
+        </p>
       </div>
     </div>
   </body>

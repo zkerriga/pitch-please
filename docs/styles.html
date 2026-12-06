@@ -348,6 +348,30 @@
         width: 14px;
         height: 14px;
       }
+      /* Second row: the same panel, one row lower, over the Sensitivity row. The staff does not change size. */
+      .keys {
+        position: relative;
+      }
+      .keys.open {
+        border-radius: 10px 10px 0 0;
+      }
+      .keys .more.open svg {
+        transform: rotate(180deg);
+      }
+      .keys .second {
+        position: absolute;
+        z-index: 3;
+        top: 100%;
+        left: 0;
+        right: 0;
+        display: grid;
+        grid-template-columns: repeat(8, 1fr);
+        gap: 2px;
+        padding: 0 2px 2px;
+        border-radius: 0 0 10px 10px;
+        background: var(--panel);
+        box-shadow: 0 12px 20px -8px rgba(0, 0, 0, 0.6);
+      }
       .row {
         display: flex;
         align-items: center;
@@ -868,6 +892,12 @@
           text: 'The microphone opens only after the tap. Everything behind the card is blurred: it does not work yet.',
           start: true,
         },
+        // New situations go at the end: design-decisions.html shows phones by their number (?pick=<n>).
+        {
+          title: 'More keys open',
+          text: 'A tap on the chevron opens a second row over the Sensitivity row. The staff does not change size. The row stays open while you try keys and reference tones. After 10 s without them, it fades out.',
+          open: 'keys',
+        },
       ];
 
       // ---- Situation → what to draw ----
@@ -1126,6 +1156,7 @@
       const CHEVRON =
         '<svg viewBox="0 0 14 14"><path d="M3 5.5 7 9.5 11 5.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
       const FIRST_ROW = ['C', 'G', 'D', 'A', 'E', 'F', 'B♭'];
+      const SECOND_ROW = ['B', 'F♯', 'E♭', 'A♭'];
 
       // Precision: a target. The bigger the center, the easier the level.
       function levelIcon(id) {
@@ -1145,9 +1176,15 @@
       function phoneHtml(keyName, sig, situation, d) {
         const level = situation.level ?? 'good';
         const open = situation.open ?? '';
+        const keysOpen = open === 'keys' ? 'open' : '';
         const keys =
           FIRST_ROW.map((k) => `<span class="${k === keyName ? 'on' : ''}">${k}</span>`).join('') +
-          (FIRST_ROW.includes(keyName) ? `<span class="more">${CHEVRON}</span>` : `<span class="more on">${keyName}${CHEVRON}</span>`);
+          (FIRST_ROW.includes(keyName)
+            ? `<span class="more ${keysOpen}">${CHEVRON}</span>`
+            : `<span class="more on ${keysOpen}">${keyName}${CHEVRON}</span>`) +
+          (keysOpen
+            ? `<div class="second">${SECOND_ROW.map((k) => `<span class="${k === keyName ? 'on' : ''}">${k}</span>`).join('')}</div>`
+            : '');
 
         let readout = '<span class="idle">Play a note…</span>';
         if (situation.error) readout = `<span class="error">${situation.error}</span>`;
@@ -1191,7 +1228,7 @@
         const sounding = d.current?.sounding || (d.reference && !situation.trace);
         const column = `<div class="column">
           <header class="controls">
-            <div class="keys">${keys}</div>
+            <div class="keys ${keysOpen}">${keys}</div>
             <div class="row">
               <span class="sensitivity">Sensitivity <span class="slider"></span></span>
               <span class="meter"><i style="width:${sounding ? 72 : 6}%"></i></span>

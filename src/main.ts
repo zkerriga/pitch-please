@@ -1,16 +1,23 @@
 // App state, controls, and the render loop.
 import './style.css';
-import { KEYS, type MajorKey, type Reading } from './music';
+import { version } from '../package.json';
+import { KEYS, MAIN_KEYS, MORE_KEYS, DEFAULT_KEY, type MajorKey, type Reading } from './music';
 import {
   StaffLayout,
   drawStaff,
   tuningColor,
+  isInTune,
+  columnWidth,
   TRACE_SECONDS,
-  LOWEST_STEP,
-  HIGHEST_STEP,
+  TAP_LOWEST_STEP,
+  TAP_HIGHEST_STEP,
   type StaffDisplay,
 } from './staff';
 import { openMicrophone, PitchListener, TonePlayer, startDemo, type PitchFrame } from './audio';
+
+// TODO: put the link of the Tally feedback form here (see docs/specification.md).
+const FEEDBACK_URL = 'https://tally.so/r/TODO';
+const SOURCE_URL = 'https://github.com/zkerriga/pitch-please';
 
 function $<T extends HTMLElement = HTMLElement>(id: string): T {
   const el = document.getElementById(id);
@@ -20,18 +27,33 @@ function $<T extends HTMLElement = HTMLElement>(id: string): T {
 const now = () => performance.now() / 1000;
 const demo = new URLSearchParams(location.search).has('demo');
 
+// ---- Precision levels ----
+
+type LevelId = 'max' | 'good' | 'ok';
+interface Level {
+  id: LevelId;
+  name: string;
+  cents: number;
+}
+const LEVELS: readonly Level[] = [
+  { id: 'max', name: 'Max', cents: 5 },
+  { id: 'good', name: 'Good', cents: 10 },
+  { id: 'ok', name: 'Ok', cents: 20 },
+];
+const DEFAULT_LEVEL = LEVELS[1];
+
 // ---- Settings (kept on this device only) ----
 
 interface Settings {
   key: MajorKey;
   sensitivity: number;
-  showTrace: boolean;
+  level: Level;
 }
 
 interface SavedSettings {
   key?: string;
   sensitivity?: number;
-  showTrace?: boolean;
+  level?: string;
 }
 
 const STORAGE_KEY = 'pitch-please-settings';
@@ -44,9 +66,9 @@ const saved: SavedSettings = (() => {
 })();
 
 const settings: Settings = {
-  key: KEYS.find((k) => k.name === saved.key) ?? KEYS[2], // D major
+  key: KEYS.find((k) => k.name === saved.key) ?? DEFAULT_KEY,
   sensitivity: typeof saved.sensitivity === 'number' ? saved.sensitivity : 0.5,
-  showTrace: saved.showTrace ?? true,
+  level: LEVELS.find((l) => l.id === saved.level) ?? DEFAULT_LEVEL,
 };
 
 function saveSettings(): void {
@@ -54,7 +76,7 @@ function saveSettings(): void {
     const value: SavedSettings = {
       key: settings.key.name,
       sensitivity: settings.sensitivity,
-      showTrace: settings.showTrace,
+      level: settings.level.id,
     };
     localStorage.setItem(STORAGE_KEY, JSON.stringify(value));
   } catch {
@@ -69,6 +91,7 @@ let lastFrequency: number | null = null;
 let lastHeard = -Infinity;
 let trace: { time: number; frequency: number }[] = [];
 let reference: { step: number; time: number } | null = null;
+let keyChosenAt = -Infinity;
 
 let context: AudioContext | null = null;
 let listener: PitchListener | null = null;
@@ -123,21 +146,25 @@ function setAudioSession(type: 'play-and-record' | 'playback'): void {
   }
 }
 
+// All microphone errors use one pattern: red text in the readout that says what to do.
 function micErrorText(error: unknown): string {
   const name = error instanceof Error ? error.name : '';
   switch (name) {
     case 'NotAllowedError':
     case 'SecurityError':
-      return 'Microphone access is blocked. Allow the microphone for this site in your browser settings, then reload the page.';
+      return 'The microphone is blocked. Allow it in the site settings, then reload the page.';
     case 'NotFoundError':
     case 'OverconstrainedError':
-      return 'No microphone was found.';
+      return 'No microphone found. Connect a microphone, then reload the page.';
     case 'NotReadableError':
-      return 'Another app uses the microphone. Close it, then reload the page.';
+    case 'AbortError':
+      return 'Another app uses the microphone. Close that app, then reload the page.';
     default:
       return error instanceof Error && error.message ? error.message : String(error);
   }
 }
+
+const STOPPED_TEXT = 'Listening stopped. Tap here to listen again.';
 
 async function start(): Promise<void> {
   const button = $<HTMLButtonElement>('start-button');
@@ -167,7 +194,7 @@ async function start(): Promise<void> {
       listener.attach(startDemo(context, () => settings.key));
     } else if (stream) {
       micTrack = stream.getAudioTracks()[0] ?? null;
-      micTrack?.addEventListener('ended', () => showStart('Listening stopped. Tap Start to continue.'));
+      micTrack?.addEventListener('ended', () => showError(STOPPED_TEXT, true));
       listener.attach(context.createMediaStreamSource(stream));
     }
   } catch (e) {
@@ -178,16 +205,17 @@ async function start(): Promise<void> {
   button.disabled = false;
 }
 
-function showStart(text: string): void {
-  $('start-text').textContent = text;
-  $('start').hidden = false;
-}
+let errorRetry = false;
 
-function showError(text: string | null): void {
+function showError(text: string | null, retry = false): void {
   const el = $('error');
+  errorRetry = !!text && retry;
   el.hidden = !text;
   el.textContent = text ?? '';
-  $('readout').classList.toggle('has-error', !!text);
+  el.classList.toggle('action', errorRetry);
+  el.setAttribute('role', errorRetry ? 'button' : 'alert');
+  el.tabIndex = errorRetry ? 0 : -1;
+  readoutText = null; // redraw the readout
 }
 
 // ---- Keep the screen on: you play, you do not touch the device ----
@@ -208,49 +236,174 @@ document.addEventListener('visibilitychange', () => {
   if (document.visibilityState !== 'visible') return;
   void keepAwake();
   if (context && context.state !== 'running') context.resume().catch(() => {});
-  if (micTrack && micTrack.readyState === 'ended') showStart('Listening stopped. Tap Start to continue.');
+  if (micTrack && micTrack.readyState === 'ended') showError(STOPPED_TEXT, true);
 });
+
+// ---- Icons ----
+
+const CHEVRON =
+  '<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M3 5.5 7 9.5 11 5.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+/** Precision: a target. The bigger the center, the easier the level. */
+function levelIcon(id: LevelId): string {
+  const ring = (r: number) => `<circle cx="12" cy="12" r="${r}" fill="none" stroke="currentColor" stroke-width="1.8"/>`;
+  const dot = { ok: 4.2, good: 2.6, max: 1.3 }[id];
+  return `<svg viewBox="0 0 24 24" aria-hidden="true">${ring(10)}${ring(6.2)}<circle cx="12" cy="12" r="${dot}" fill="currentColor"/></svg>`;
+}
+
+// ---- Popups: the "more" keys, the precision menu, and the info card ----
+
+interface Popup {
+  button: HTMLElement;
+  panel: HTMLElement;
+}
+const popups: Popup[] = [];
+
+function addPopup(button: HTMLElement, panel: HTMLElement): Popup {
+  const popup = { button, panel };
+  popups.push(popup);
+  button.addEventListener('click', () => setOpen(popup, panel.hidden === true));
+  return popup;
+}
+
+function setOpen(popup: Popup | null, open = true): void {
+  for (const p of popups) {
+    const show = p === popup && open;
+    p.panel.hidden = !show;
+    p.button.setAttribute('aria-expanded', String(show));
+  }
+}
+
+// A tap outside an open popup closes it.
+document.addEventListener(
+  'pointerdown',
+  (event) => {
+    const target = event.target as Node;
+    for (const p of popups) {
+      if (!p.panel.hidden && !p.panel.contains(target) && !p.button.contains(target)) setOpen(null);
+    }
+  },
+  true,
+);
+
+// ---- The second row of keys ----
+// It stays open while the user tries keys: taps on keys and reference tones keep it open.
+// After KEYS_IDLE_SECONDS without them, the user has decided: the row fades out slowly.
+// A tap on the chevron opens or closes it at once.
+
+const KEYS_IDLE_SECONDS = 10;
+const KEYS_FADE_SECONDS = 1;
+let keysTimer: number | undefined;
+
+function setKeysOpen(open: boolean): void {
+  const row = $('more-keys');
+  clearTimeout(keysTimer);
+  row.classList.remove('closing');
+  row.hidden = !open;
+  moreButton.setAttribute('aria-expanded', String(open));
+  if (open) keysTimer = window.setTimeout(fadeKeys, KEYS_IDLE_SECONDS * 1000);
+}
+
+function fadeKeys(): void {
+  $('more-keys').classList.add('closing');
+  keysTimer = window.setTimeout(() => setKeysOpen(false), KEYS_FADE_SECONDS * 1000);
+}
+
+/** The user tries a key or a reference tone: the row stays open for another KEYS_IDLE_SECONDS. */
+function keepKeysOpen(): void {
+  if (!$('more-keys').hidden) setKeysOpen(true);
+}
 
 // ---- Controls ----
 
+function keyButton(key: MajorKey): HTMLButtonElement {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.textContent = key.name;
+  button.dataset.key = key.name;
+  button.setAttribute('aria-label', `${key.name} major`);
+  button.addEventListener('click', () => {
+    settings.key = key;
+    keyChosenAt = now();
+    saveSettings();
+    updateKeyButtons();
+    keepKeysOpen();
+  });
+  return button;
+}
+
+const moreButton = document.createElement('button');
+
 function buildControls(): void {
   const keys = $('keys');
-  for (const key of KEYS) {
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.textContent = key.name;
-    button.setAttribute('aria-label', `${key.name} major`);
-    button.addEventListener('click', () => {
-      settings.key = key;
-      saveSettings();
-      updateKeyButtons();
-    });
-    keys.append(button);
-  }
+  const moreKeys = $('more-keys');
+  for (const key of MAIN_KEYS) keys.insertBefore(keyButton(key), moreKeys);
+  moreButton.type = 'button';
+  moreButton.className = 'more';
+  moreButton.setAttribute('aria-label', 'More keys');
+  keys.insertBefore(moreButton, moreKeys);
+  for (const key of MORE_KEYS) moreKeys.append(keyButton(key));
+  moreButton.setAttribute('aria-expanded', 'false');
+  moreButton.addEventListener('click', () => setKeysOpen(moreKeys.hidden === true));
   updateKeyButtons();
 
-  const traceBox = $<HTMLInputElement>('trace');
-  traceBox.checked = settings.showTrace;
-  traceBox.addEventListener('change', () => {
-    settings.showTrace = traceBox.checked;
-    saveSettings();
-  });
-
   const slider = $<HTMLInputElement>('sensitivity');
+  const showSlider = () => slider.style.setProperty('--fill', `${settings.sensitivity * 100}%`);
   slider.value = String(settings.sensitivity);
+  showSlider();
   slider.addEventListener('input', () => {
     settings.sensitivity = Number(slider.value);
+    showSlider();
     applyGate();
     saveSettings();
   });
 
+  // Precision: three levels above the button. A tap on a level chooses it and closes the menu.
+  const menu = $('precision-menu');
+  for (const l of LEVELS) {
+    const item = document.createElement('button');
+    item.type = 'button';
+    item.className = 'level';
+    item.dataset.level = l.id;
+    item.innerHTML = `<span class="icon">${levelIcon(l.id)}</span><span class="tip">${l.name}<small>±${l.cents}¢</small></span>`;
+    item.addEventListener('click', () => {
+      settings.level = l;
+      saveSettings();
+      updateLevel();
+      setOpen(null);
+    });
+    menu.append(item);
+  }
+  addPopup($('precision-button'), menu);
+  updateLevel();
+
+  addPopup($('info-button'), $('info'));
+  $<HTMLAnchorElement>('feedback-link').href = FEEDBACK_URL;
+  $<HTMLAnchorElement>('source-link').href = SOURCE_URL;
+  $('version').textContent = `v${version}`;
+
   $('start-button').addEventListener('click', () => void start());
+  $('error').addEventListener('click', () => {
+    if (errorRetry) void start();
+  });
 }
 
 function updateKeyButtons(): void {
-  [...$('keys').children].forEach((button, i) => {
-    button.setAttribute('aria-pressed', String(KEYS[i] === settings.key));
-  });
+  for (const button of document.querySelectorAll<HTMLElement>('[data-key]')) {
+    button.setAttribute('aria-pressed', String(button.dataset.key === settings.key.name));
+  }
+  const inMore = MORE_KEYS.includes(settings.key);
+  moreButton.innerHTML = (inMore ? settings.key.name : '') + CHEVRON;
+  moreButton.setAttribute('aria-pressed', String(inMore));
+}
+
+function updateLevel(): void {
+  $('precision-button').innerHTML = levelIcon(settings.level.id);
+  $('precision-button').setAttribute('aria-label', `Precision: ${settings.level.name}, ±${settings.level.cents} cents`);
+  for (const item of $('precision-menu').children) {
+    item.setAttribute('aria-pressed', String((item as HTMLElement).dataset.level === settings.level.id));
+  }
+  readoutText = null;
 }
 
 // ---- Staff ----
@@ -261,6 +414,8 @@ let layout = new StaffLayout(1, 1);
 
 function resize(): void {
   const box = $('staff-box');
+  // The staff height sets the line space. On a wide screen, the column is at most COLUMN_SP line spaces wide.
+  $('column').style.maxWidth = `${columnWidth(box.clientHeight)}px`;
   const width = box.clientWidth;
   const height = box.clientHeight;
   const dpr = window.devicePixelRatio || 1;
@@ -274,21 +429,33 @@ canvas.addEventListener('pointerdown', (event) => {
   event.preventDefault();
   const rect = canvas.getBoundingClientRect();
   const step = Math.round(layout.stepAtY(event.clientY - rect.top));
-  const clamped = Math.min(Math.max(step, LOWEST_STEP), HIGHEST_STEP);
+  const clamped = Math.min(Math.max(step, TAP_LOWEST_STEP), TAP_HIGHEST_STEP);
   const note = settings.key.noteAtStep(clamped);
   if (!note) return;
   ensureContext().tone.play(note.frequency);
   reference = { step: clamped, time: now() };
+  keepKeysOpen();
 });
 
 // ---- Render loop ----
 
 let readoutText: string | null = null;
+let playing = false;
 
 function render(): void {
   const t = now();
-  const display: StaffDisplay = { key: settings.key, current: null, trace: [], reference: null };
+  const tolerance = settings.level.cents;
+  const display: StaffDisplay = {
+    key: settings.key,
+    tolerance,
+    keyChosen: t - keyChosenAt < 3,
+    current: null,
+    trace: [],
+    now: t,
+    reference: null,
+  };
 
+  // The note: full for 0.2 s after the sound stops, then out in 1.3 s.
   const age = t - lastHeard;
   const opacity = age < 0.2 ? 1 : Math.max(0, 1 - (age - 0.2) / 1.3);
   let reading: Reading | null = null;
@@ -300,49 +467,50 @@ function render(): void {
   }
 
   while (trace.length && t - trace[0].time > TRACE_SECONDS) trace.shift();
-  if (settings.showTrace) {
-    for (const point of trace) {
-      const r = settings.key.reading(point.frequency);
-      if (r) display.trace.push({ age: t - point.time, position: r.position, cents: r.cents });
-    }
+  for (const point of trace) {
+    const r = settings.key.reading(point.frequency);
+    if (r) display.trace.push({ time: point.time, position: r.position, cents: r.cents });
   }
 
+  // The tapped note: blue for 2 seconds. It fades in the last 0.5 s.
   if (reference) {
     const refAge = t - reference.time;
-    if (refAge < 2) display.reference = { step: reference.step, opacity: 1 - refAge / 2 };
+    if (refAge < 2) display.reference = { step: reference.step, opacity: 0.9 * Math.min(1, (2 - refAge) / 0.5) };
     else reference = null;
   }
 
+  if (playing !== !!display.current) {
+    playing = !!display.current;
+    document.body.classList.toggle('playing', playing);
+  }
+
   drawStaff(ctx, layout, display);
-  updateReadout(reading, opacity);
+  updateReadout(reading, opacity, tolerance);
   updateMeter();
   requestAnimationFrame(render);
 }
 
-function updateReadout(reading: Reading | null, opacity: number): void {
-  const el = $('readout');
-  if (!reading) {
-    if (readoutText !== null) {
-      el.classList.add('empty');
-      el.style.opacity = '1';
-      readoutText = null;
-    }
-    return;
-  }
-  const cents = Math.round(reading.cents);
-  const text = `${reading.target.fullName}|${cents}|${reading.frequency.toFixed(1)}`;
+function updateReadout(reading: Reading | null, opacity: number, tolerance: number): void {
+  const hasError = !$('error').hidden;
+  const show = reading && !hasError ? reading : null;
+  const cents = show ? Math.round(show.cents) : 0;
+  const text = show ? `${show.target.fullName}|${cents}|${show.frequency.toFixed(1)}` : hasError ? 'error' : 'idle';
   if (text !== readoutText) {
     readoutText = text;
-    const color = tuningColor(reading.cents);
-    el.classList.remove('empty');
-    $('note').textContent = reading.target.fullName;
-    $('cents').textContent = `${cents >= 0 ? '+' : '−'}${Math.abs(cents)}¢`;
-    $('cents').style.color = color;
-    $('status').textContent = Math.abs(cents) <= 5 ? 'in tune' : cents < 0 ? 'too low' : 'too high';
-    $('status').style.color = color;
-    $('hz').textContent = `${reading.frequency.toFixed(1)} Hz (target ${reading.target.frequency.toFixed(1)})`;
+    $('reading').hidden = !show;
+    $('idle').hidden = !!show || hasError;
+    if (show) {
+      const inTune = isInTune(cents, tolerance);
+      const status = $('status');
+      status.textContent = inTune ? 'in tune' : cents < 0 ? 'too low' : 'too high';
+      status.style.color = tuningColor(inTune ? 0 : cents, tolerance);
+      $('note').textContent = show.target.fullName;
+      $('cents').textContent = `${cents >= 0 ? '+' : '−'}${Math.abs(cents)}¢`;
+      $('hz-target').textContent = `${show.target.frequency.toFixed(1)} Hz`;
+      $('hz-played').textContent = `${show.frequency.toFixed(1)} Hz`;
+    }
   }
-  el.style.opacity = String(Math.max(opacity, 0.25));
+  if (show) $('reading').style.opacity = String(Math.max(opacity, 0.25));
 }
 
 let meterWidth = -1;
@@ -358,7 +526,6 @@ function updateMeter(): void {
 // ---- Boot ----
 
 buildControls();
-$('readout').classList.add('empty');
 new ResizeObserver(resize).observe($('staff-box'));
 resize();
 requestAnimationFrame(render);

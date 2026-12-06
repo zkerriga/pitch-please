@@ -22,7 +22,13 @@ This file has only the rules that a static picture does not show.
   - Each dot is the mean pitch of a short time slice, so vibrato and noise do not show, but a correction does
   - The dots move left at a fixed speed: 1.5 line spaces per second
   - They fade slowly with age, to zero at 3 seconds. Over the key signature, they fade fast. No dot goes past the start of the staff lines
+- More keys: the chevron opens a second row of keys over the Sensitivity row. It never pushes the staff down, because the staff height sets the note size
+  - The row stays open while the user tries keys: a tap on any key (in either row) chooses it, and a tap on the staff plays a reference tone in that key. Other taps do not close it
+  - After 10 seconds without a key tap or a reference tone, the user has decided: the row fades out slowly (1 second)
+  - A tap on a key while the row fades keeps it open
+  - A tap on the chevron opens or closes the row at once
 - Precision menu: a tap on a level chooses it and closes the menu
+- Precision menu and info card: a tap outside closes them. Only one popup is open at a time
 - "Send feedback" opens a Tally form in a new tab
 - All microphone errors (blocked, missing, busy, listening stopped) use the same pattern as "blocked": red text in the readout that says what to do
 
