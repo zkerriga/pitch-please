@@ -1,8 +1,10 @@
 import { expect, test } from 'vitest';
 import { SteadyReading, tuneMargin } from '../src/readout';
+import { makeNote } from '../src/music';
 
-const A4 = { name: 'A4', target: 440 };
-const frame = (cents: number, name = A4.name) => ({ name, target: A4.target, cents, frequency: 440 * 2 ** (cents / 1200) });
+const A4 = makeNote(5, 0, 4);
+const B4 = makeNote(6, 0, 4);
+const frame = (cents: number, note = A4) => ({ note, cents, frequency: note.frequency * 2 ** (cents / 1200) });
 
 test('the margin: 2 cents at Max, 3 at Good, 5 at Ok', () => {
   expect([5, 10, 20].map(tuneMargin)).toEqual([2, 3, 5]);
@@ -11,7 +13,7 @@ test('the margin: 2 cents at Max, 3 at Good, 5 at Ok', () => {
 test('a new note shows at once', () => {
   const s = new SteadyReading();
   s.push(0, frame(4), 10);
-  expect(s.shown).toMatchObject({ name: 'A4', cents: 4, inTune: true });
+  expect(s.shown).toMatchObject({ note: { id: 'A4' }, cents: 4, inTune: true });
 });
 
 test('the numbers change at most once in 0.2 s, and show the mean', () => {
@@ -45,8 +47,8 @@ test('a new note, a new level, or a cleared note starts with no history', () => 
   expect(s.shown?.inTune).toBe(true);
   s.push(0.25, frame(12), 5); // new level: at once, judged fresh
   expect(s.shown).toMatchObject({ cents: 12, inTune: false });
-  s.push(0.3, frame(-3, 'B4'), 5); // new note: at once
-  expect(s.shown).toMatchObject({ name: 'B4', cents: -3 });
+  s.push(0.3, frame(-3, B4), 5); // new note: at once
+  expect(s.shown).toMatchObject({ note: { id: 'B4' }, cents: -3 });
   s.clear();
   expect(s.shown).toBe(null);
 });

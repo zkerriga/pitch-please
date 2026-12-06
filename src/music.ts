@@ -14,8 +14,8 @@ export interface Note {
   /** Diatonic staff step: E4 (bottom line of the treble staff) = 30. */
   step: number;
   frequency: number;
-  name: string;
-  fullName: string;
+  /** A stable id, not a name: "Bb4", "F#3". The names are in src/text/ (noteName). */
+  id: string;
 }
 
 export interface SignatureSymbol {
@@ -33,7 +33,7 @@ export interface Reading {
   position: number;
 }
 
-const LETTER_NAMES = ['C', 'D', 'E', 'F', 'G', 'A', 'B'] as const;
+const LETTER_IDS = ['C', 'D', 'E', 'F', 'G', 'A', 'B'] as const;
 const LETTER_SEMITONES = [0, 2, 4, 5, 7, 9, 11] as const;
 const LETTERS: readonly Letter[] = [0, 1, 2, 3, 4, 5, 6];
 const [C, D, E, F, G, A, B] = LETTERS as [Letter, Letter, Letter, Letter, Letter, Letter, Letter];
@@ -46,13 +46,13 @@ export function frequencyToMidi(frequency: number): number {
   return 69 + 12 * Math.log2(frequency / 440);
 }
 
-export function accidentalSymbol(accidental: Accidental): string {
-  return accidental > 0 ? '♯' : accidental < 0 ? '♭' : '';
+/** A stable id for code and saved settings, never shown: "Bb" (B flat), "F#4" (F sharp 4). */
+export function noteId(letter: Letter, accidental: Accidental, octave?: number): string {
+  return LETTER_IDS[letter] + (accidental > 0 ? '#' : accidental < 0 ? 'b' : '') + (octave ?? '');
 }
 
 export function makeNote(letter: Letter, accidental: Accidental, octave: number): Note {
   const midi = 12 * (octave + 1) + LETTER_SEMITONES[letter] + accidental;
-  const name = LETTER_NAMES[letter] + accidentalSymbol(accidental);
   return {
     letter,
     accidental,
@@ -60,8 +60,7 @@ export function makeNote(letter: Letter, accidental: Accidental, octave: number)
     midi,
     step: octave * 7 + letter,
     frequency: midiToFrequency(midi),
-    name,
-    fullName: name + octave,
+    id: noteId(letter, accidental, octave),
   };
 }
 
@@ -74,12 +73,18 @@ const FLAT_STEPS = [34, 37, 33, 36, 32, 35, 31];
 export class MajorKey {
   /** All notes of the scale from octave 1 to 8, low to high. */
   readonly notes: readonly Note[];
+  /** The first note of the scale, with no octave. The key name is its note name (noteName in src/text/). */
+  readonly tonic: { letter: Letter; accidental: Accidental };
+  /** A stable id, not a name: "Bb" for B♭ major. */
+  readonly id: string;
 
   /** @param signature > 0 sharps, < 0 flats */
-  constructor(
-    readonly name: string,
-    readonly signature: number,
-  ) {
+  constructor(readonly signature: number) {
+    // The circle of fifths: each sharp moves the tonic up a fifth (4 letters), each flat down a fifth (3 letters up).
+    // The tonic is in the scale, so the key signature gives its accidental.
+    const letter = ((signature >= 0 ? 4 * signature : -3 * signature) % 7) as Letter;
+    this.tonic = { letter, accidental: this.accidental(letter) };
+    this.id = noteId(letter, this.tonic.accidental);
     const notes: Note[] = [];
     for (let octave = 1; octave <= 8; octave++) {
       for (const letter of LETTERS) notes.push(makeNote(letter, this.accidental(letter), octave));
@@ -127,26 +132,13 @@ export class MajorKey {
 }
 
 /** The keys in the first row of the key bar. */
-export const MAIN_KEYS: readonly MajorKey[] = [
-  new MajorKey('C', 0),
-  new MajorKey('G', 1),
-  new MajorKey('D', 2),
-  new MajorKey('A', 3),
-  new MajorKey('E', 4),
-  new MajorKey('F', -1),
-  new MajorKey('B♭', -2),
-];
+export const MAIN_KEYS: readonly MajorKey[] = [0, 1, 2, 3, 4, -1, -2].map((signature) => new MajorKey(signature)); // C G D A E F B♭
 
 /**
  * The second row of the key bar (SECOND_ROW in docs/styles.html). 11 keys in total: no D♭ major (5 flats, the same
  * notes as C♯ major). It is rare in beginner violin music, and its relative minor (B♭ minor) is rare too.
  */
-export const MORE_KEYS: readonly MajorKey[] = [
-  new MajorKey('B', 5),
-  new MajorKey('F♯', 6),
-  new MajorKey('E♭', -3),
-  new MajorKey('A♭', -4),
-];
+export const MORE_KEYS: readonly MajorKey[] = [5, 6, -3, -4].map((signature) => new MajorKey(signature)); // B F♯ E♭ A♭
 
 export const KEYS: readonly MajorKey[] = [...MAIN_KEYS, ...MORE_KEYS];
 export const DEFAULT_KEY = MAIN_KEYS[2]; // D major

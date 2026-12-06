@@ -1,6 +1,18 @@
 /// <reference types="vitest/config" />
-import { defineConfig } from 'vite';
+import { defineConfig, type Plugin } from 'vite';
 import basicSsl from '@vitejs/plugin-basic-ssl';
+import { text, isPlainKey } from './src/text';
+
+// %text.key% in index.html: a text that must be in the HTML file itself, for example the meta
+// description (link previews do not run scripts). The other texts come from main.ts (applyTexts).
+const htmlTexts: Plugin = {
+  name: 'html-texts',
+  transformIndexHtml: (html) =>
+    html.replace(/%text\.(\w+)%/g, (_, key: string) => {
+      if (!isPlainKey(key)) throw new Error(`index.html: no text for the key "${key}"`);
+      return text[key];
+    }),
+};
 
 // `npm run dev:phone` serves HTTPS on the local network: phones allow the
 // microphone only on secure pages. The certificate is self-signed.
@@ -9,7 +21,7 @@ import basicSsl from '@vitejs/plugin-basic-ssl';
 export default defineConfig(({ mode }) => ({
   // Relative paths, so the build works on any GitHub Pages path (/<repo>/).
   base: './',
-  plugins: mode === 'phone' ? [basicSsl()] : [],
+  plugins: [htmlTexts, ...(mode === 'phone' ? [basicSsl()] : [])],
   server: { host: mode === 'phone' ? true : '127.0.0.1' },
   worker: { format: 'es' },
   test: { include: ['tests/**/*.test.ts'] },

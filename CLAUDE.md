@@ -3,6 +3,7 @@
 - `docs/specification.md`: what the user gets. Business level, no visual details
 - `docs/design.md`: design rules that a static picture does not show
 - `docs/styles.html`: the final design, in many situations. `docs/design-decisions.html`: the reasons
+- `src/text/`: all texts that the user sees, by key. Only the brand name "Pitch, Please!" stays in the code. `tests/text.test.ts` keeps texts out of `index.html`
 - `preview/`: a dev tool that shows the real app in many devices
 - `experiments/`: dev tools from finished investigations, with their results. Not in the build
 
