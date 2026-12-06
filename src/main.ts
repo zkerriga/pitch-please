@@ -615,3 +615,5 @@ new ResizeObserver(resize).observe($('staff-box'));
 resize();
 requestAnimationFrame(render);
 if (demo) $('start-text').textContent = 'Demo mode: a built-in tone plays the scale instead of the microphone.';
+// Show the page (index.html hides it until now). The first render runs before the next paint.
+document.documentElement.classList.add('ready');
