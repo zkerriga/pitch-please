@@ -293,6 +293,7 @@
         'Keys: all 12 major keys. The common 7 are in the first row. A chevron button opens a second row with the other 5 (up to 6 accidentals).',
         'Trace: always on. No toggle.',
         'Sensitivity: stays at the top, next to the level meter.',
+        'Rejected: low voice. To sing notes below the violin range (down to about D2), the detector would look down to 70 Hz (now 150 Hz), and the staff would show such a note an octave up with a gray "8" on its right. The readout would keep the true note. A test build worked, and the pitch stayed precise. Rejected: the detector needs 2x the CPU on every frame, mains hum (100/120 Hz) can show as phantom notes, some vowels still read an octave high, and it helps only a side use (singing a note to learn it).',
       ];
 
       const FILES = { s: 'design-rounds.html', r6: 'design-round-6.html', f: 'styles.html' };
@@ -321,8 +322,8 @@
       });
       const text = document.createElement('section');
       text.className = 'text-only';
-      text.innerHTML = `<h2><small>${String(SECTIONS.length).padStart(2, '0')}</small>Earlier decisions, without pictures</h2>
-        <p class="decision">Made in an interactive mockup (<code>mockups/portrait.html</code>, now only in git history), before the staff rounds.</p>
+      text.innerHTML = `<h2><small>${String(SECTIONS.length).padStart(2, '0')}</small>Decisions without pictures</h2>
+        <p class="decision">Most were made in an interactive mockup (<code>mockups/portrait.html</code>, now only in git history), before the staff rounds. The last ones came later.</p>
         <ul>${TEXT_ONLY.map((t) => `<li>${t}</li>`).join('')}</ul>`;
       root.append(text);
     </script>
