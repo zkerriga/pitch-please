@@ -103,6 +103,10 @@
       .rejected iframe {
         opacity: 0.8;
       }
+      /* A logo: the icon at the figure width, with the 32 px and 16 px sizes under it. */
+      iframe.logo {
+        height: calc(428px * var(--s) + 46px);
+      }
       figcaption b {
         display: block;
         color: #e8e8e8;
@@ -127,8 +131,8 @@
     <p class="lead">
       The staff and the controls of Pitch, Please!, decided in 6 rounds of mockups (December 2026). Each section shows
       the chosen option first, then the rejected ones. A quote is the reason the user gave. Without a quote, the note
-      explains the choice. The pictures come from <code>docs/design-rounds.html</code> (rounds 1–5, frozen), <code>docs/design-round-6.html</code> (round 6, frozen) and
-      <code>docs/styles.html</code> (the final design).
+      explains the choice. The pictures come from <code>docs/design-rounds.html</code> (rounds 1–5, frozen), <code>docs/design-round-6.html</code> (round 6, frozen),
+      <code>docs/logo-rounds.html</code> (the logo, frozen) and <code>docs/styles.html</code> (the final design).
     </p>
     <p class="lead">The decisions follow the design principles in <code>docs/specification.md</code>:</p>
     <ul class="principles">
@@ -141,7 +145,8 @@
     <div id="sections"></div>
 
     <script type="module">
-      // A picture: [file, query, tag, title, note]. file 's' = design-rounds.html, 'r6' = design-round-6.html, 'f' = styles.html (final).
+      // A picture: [file, query, tag, title, note]. file 's' = design-rounds.html, 'r6' = design-round-6.html, 'f' = styles.html (final),
+      // 'logo' = logo-rounds.html.
       const SECTIONS = [
         {
           title: 'Result',
@@ -284,6 +289,21 @@
             ['f', 'pick=23', 'chosen', 'Pause between notes', 'Still Playing: no eyes, nothing comes back.'],
           ],
         },
+        {
+          title: 'Logo: a green note on a line, with its past behind it',
+          decision:
+            'The icon is seen small (16 px in a browser tab), so it has one big note and one line, and no small parts. The green note is in tune. The faded yellow and red copies behind it are its past, when it was too low: the same story as the trace. As in the app, the green note is the only bright thing. The logo is <code>public/icon.svg</code>. The 10 rounds are in <code>docs/logo-rounds.html</code> (frozen, only the different ideas).',
+          pictures: [
+            ['logo', 'pick=26', 'chosen', 'One line, the note and its past', '<q>It is the calmest and most to-the-point.</q>'],
+            ['logo', 'pick=0', 'rejected', 'The logo before', 'From the first design: a tilted note and an arrow on cream lines.'],
+            ['logo', 'pick=3', 'rejected', 'Comes into tune', 'Five lines make the note small: at 16 px it is only a dot.'],
+            ['logo', 'pick=8', 'rejected', 'A big yellow note, the ring and the hat', 'The ring is off the line. In the app, a target is always on a line or a space.'],
+            ['logo', 'pick=17', 'rejected', 'The ring on a line, two dots', 'Good, but the ring, the hat and the dots are many small parts for 16 px.'],
+            ['logo', 'pick=23', 'rejected', 'Two lines, a note cut by the edge', 'A very big note, but the cut makes it look like a half circle.'],
+            ['logo', 'pick=27', 'rejected', 'The past from the lower left, full colors', 'Clear, but louder than the app.'],
+            ['logo', 'pick=33', 'rejected', 'A kebab', 'Fun, but with no staff line it does not look like music notes.'],
+          ],
+        },
       ];
 
       const TEXT_ONLY = [
@@ -296,7 +316,7 @@
         'Rejected: low voice. To sing notes below the violin range (down to about D2), the detector would look down to 70 Hz (now 150 Hz), and the staff would show such a note an octave up with a gray "8" on its right. The readout would keep the true note. A test build worked, and the pitch stayed precise. Rejected: the detector needs 2x the CPU on every frame, mains hum (100/120 Hz) can show as phantom notes, some vowels still read an octave high, and it helps only a side use (singing a note to learn it).',
       ];
 
-      const FILES = { s: 'design-rounds.html', r6: 'design-round-6.html', f: 'styles.html' };
+      const FILES = { s: 'design-rounds.html', r6: 'design-round-6.html', f: 'styles.html', logo: 'logo-rounds.html' };
       const root = document.getElementById('sections');
       SECTIONS.forEach((section, n) => {
         const el = document.createElement('section');
@@ -306,14 +326,14 @@
             .map(([file, query, tag, title, note]) => {
               const params = new URLSearchParams(query);
               params.set('bare', '');
-              params.set('size', '0.42');
+              if (file !== 'logo') params.set('size', '0.42');
               if (file === 's') {
                 params.set('theme', 'dark');
                 if (!params.has('state')) params.set('state', 'playing');
                 if (!params.has('key')) params.set('key', 'D');
               }
               return `<figure class="${tag}">
-                <iframe src="${FILES[file]}?${params}" loading="lazy" scrolling="no" title="${title}"></iframe>
+                <iframe class="${file === 'logo' ? 'logo' : ''}" src="${FILES[file]}?${params}" loading="lazy" scrolling="no" title="${title}"></iframe>
                 <figcaption><span class="tag">${tag === 'chosen' ? 'CHOSEN' : 'REJECTED'}</span><b>${title}</b>${note}</figcaption>
               </figure>`;
             })

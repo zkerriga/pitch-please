@@ -1,8 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Option 26 of docs/logo-rounds.html: a green note on a staff line, with its past (a yellow and a red copy, faded) behind it. -->
   <rect width="512" height="512" rx="112" fill="#1c1c1e"/>
-  <g stroke="#fcfaf2" stroke-width="12">
-    <path d="M72 156H440M72 212H440M72 268H440M72 324H440M72 380H440"/>
-  </g>
-  <ellipse cx="300" cy="240" rx="50" ry="35" transform="rotate(-20 300 240)" fill="#2fb84a"/>
-  <path d="M380 270V200M354 226l26-26 26 26" fill="none" stroke="#2fb84a" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M0 193.5H512" stroke="#929293" stroke-width="20"/>
+  <ellipse cx="290" cy="318.5" rx="140" ry="110" fill="#601a1b"/>
+  <ellipse cx="290" cy="256" rx="140" ry="110" fill="#877319"/>
+  <ellipse cx="290" cy="193.5" rx="140" ry="110" fill="#16b812"/>
 </svg>
