@@ -1,5 +1,7 @@
 // Microphone capture, pitch listening, and the reference tone.
 import captureWorkletUrl from './capture-worklet.ts?worker&url';
+import toneWorkletUrl from './tone-worklet.ts?worker&url';
+import type { ToneMessage } from './tone-synth';
 import type { CaptureOptions } from './capture-worklet';
 import { YinPitchDetector } from './yin';
 import { frequencyToMidi, midiToFrequency, type MajorKey } from './music';
@@ -96,6 +98,7 @@ export class PitchListener {
     ring.copyWithin(0, chunk.length);
     ring.set(chunk, ring.length - chunk.length);
     this.filled = Math.min(this.filled + chunk.length, ring.length);
+    this.node.port.postMessage(chunk, [chunk.buffer]); // back to the worklet, for reuse
     if (this.filled < ring.length) return;
 
     let sum = 0;
@@ -118,40 +121,44 @@ export class PitchListener {
   }
 }
 
-/** Plays a short piano-like reference tone. A new tone stops the previous one. */
+/** One reference tone. It sounds until `release`. */
+export interface ToneVoice {
+  /** Fades the tone out, but not before TONE_MIN_SECONDS after its start. */
+  release(): void;
+}
+
+/**
+ * Plays the reference tones. The sound is made on the audio thread (tone-worklet.ts):
+ * this class only sends "note on" and "note off" messages, so the timing of the main thread cannot make a click.
+ */
 export class TonePlayer {
-  private static readonly harmonics = [1, 0.45, 0.3, 0.15, 0.1, 0.06];
-  private voice: GainNode | null = null;
+  private node: AudioWorkletNode | null = null;
+  private queue: ToneMessage[] = [];
+  private nextId = 1;
 
-  constructor(private readonly context: AudioContext) {}
+  constructor(context: AudioContext) {
+    context.audioWorklet
+      .addModule(toneWorkletUrl)
+      .then(() => {
+        const node = new AudioWorkletNode(context, 'tone', { numberOfInputs: 0, outputChannelCount: [1] });
+        node.connect(context.destination);
+        for (const message of this.queue) node.port.postMessage(message);
+        this.queue = [];
+        this.node = node;
+      })
+      .catch((error: unknown) => console.error('The reference tones do not work:', error));
+  }
 
-  play(frequency: number): void {
-    const ctx = this.context;
-    const t = ctx.currentTime;
-    if (this.voice) {
-      this.voice.gain.cancelScheduledValues(t);
-      this.voice.gain.setTargetAtTime(0, t, 0.01);
-    }
-    const voice = ctx.createGain();
-    voice.gain.value = 0.2;
-    voice.connect(ctx.destination);
-    const oscillators: OscillatorNode[] = [];
-    TonePlayer.harmonics.forEach((amplitude, k) => {
-      const n = k + 1;
-      if (frequency * n >= ctx.sampleRate / 2) return;
-      const osc = ctx.createOscillator();
-      osc.frequency.value = frequency * n;
-      const env = ctx.createGain();
-      env.gain.setValueAtTime(0, t);
-      env.gain.linearRampToValueAtTime(amplitude, t + 0.008);
-      env.gain.setTargetAtTime(0, t + 0.008, 1 / (0.9 + n * 0.5)); // higher harmonics fade faster
-      osc.connect(env).connect(voice);
-      osc.start(t);
-      osc.stop(t + 2.5);
-      oscillators.push(osc);
-    });
-    if (oscillators[0]) oscillators[0].onended = () => voice.disconnect();
-    this.voice = voice;
+  private send(message: ToneMessage): void {
+    if (this.node) this.node.port.postMessage(message);
+    else this.queue.push(message);
+  }
+
+  /** Starts a tone. A new tone fades the previous one out. */
+  start(frequency: number): ToneVoice {
+    const id = this.nextId++;
+    this.send({ type: 'on', id, frequency });
+    return { release: () => this.send({ type: 'off', id }) };
   }
 }
 

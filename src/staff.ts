@@ -32,8 +32,8 @@ export const SIG_LIT = 0.8;
 export const FADE_SECONDS = 0.5;
 /** After the sound stops, the note stays full this long, so a short gap (a bow change) does not show. */
 export const NOTE_HOLD_SECONDS = 0.1;
-/** The reference tone: 2 s, the last FADE_SECONDS fade out. A new key lights the key signature with the same timing. */
-export const REFERENCE_SECONDS = 2;
+/** A new key lights the key signature for 2 s. The last FADE_SECONDS fade out. */
+export const KEY_PULSE_SECONDS = 2;
 const REFERENCE_OPACITY = 0.9;
 const TRACE_SPEED = 1.5; // line spaces per second
 
@@ -47,7 +47,7 @@ export interface StaffDisplay {
   tolerance: number;
   /** The base opacity of the key signature: from SIG_IDLE (Idle) to SIG_FAINT (Playing). */
   signature: number;
-  /** 0…1: a new key lights all the accidentals (see referenceFade). */
+  /** 0…1: a new key lights all the accidentals (see keyPulseFade). */
   keyPulse: number;
   /** The note being played, or null when nothing shows. */
   current: { position: number; cents: number; targetStep: number; opacity: number } | null;
@@ -60,10 +60,16 @@ export interface StaffDisplay {
 
 type Ctx = CanvasRenderingContext2D;
 
-/** The reference tone (and a new key): 1 until the last FADE_SECONDS, then down to 0 at REFERENCE_SECONDS. */
-export function referenceFade(age: number): number {
-  if (age < 0 || age >= REFERENCE_SECONDS) return 0;
-  return Math.min(1, (REFERENCE_SECONDS - age) / FADE_SECONDS);
+/** A new key: 1 until the last FADE_SECONDS, then down to 0 at KEY_PULSE_SECONDS. */
+export function keyPulseFade(age: number): number {
+  if (age < 0 || age >= KEY_PULSE_SECONDS) return 0;
+  return Math.min(1, (KEY_PULSE_SECONDS - age) / FADE_SECONDS);
+}
+
+/** The reference note, `released` seconds after its tone ends (negative: it still sounds): 1, then down to 0. */
+export function referenceFade(released: number): number {
+  if (released <= 0) return 1;
+  return Math.max(0, 1 - released / FADE_SECONDS);
 }
 
 /** The played note, its readout and its accidental, `silence` seconds after the sound stopped: 1, then down to 0. */

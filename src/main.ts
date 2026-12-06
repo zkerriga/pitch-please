@@ -13,13 +13,21 @@ import {
   TAP_HIGHEST_STEP,
   SIG_IDLE,
   SIG_FAINT,
-  REFERENCE_SECONDS,
+  keyPulseFade,
   referenceFade,
   noteFade,
   type StaffDisplay,
 } from './staff';
 import { Attention } from './attention';
-import { openMicrophone, PitchListener, TonePlayer, startDemo, type PitchFrame } from './audio';
+import {
+  openMicrophone,
+  PitchListener,
+  TonePlayer,
+  startDemo,
+  type PitchFrame,
+  type ToneVoice,
+} from './audio';
+import { TONE_MIN_SECONDS } from './tone-synth';
 
 // TODO: put the link of the Tally feedback form here (see docs/specification.md).
 const FEEDBACK_URL = 'https://tally.so/r/TODO';
@@ -104,7 +112,8 @@ let level = 0;
 let lastFrequency: number | null = null;
 let lastHeard = -Infinity;
 let trace: { time: number; frequency: number }[] = [];
-let reference: { step: number; time: number } | null = null;
+/** The tapped note. `releasedAt`: when its tone starts to fade out, or null while the finger holds it. */
+let reference: { step: number; releasedAt: number | null } | null = null;
 let keyChosenAt = -Infinity;
 
 // Idle, Playing, or Adjusting (see "States" in docs/design.md).
@@ -151,7 +160,9 @@ declare global {
 function ensureContext(): { context: AudioContext; tone: TonePlayer } {
   if (!context || !tone) {
     const AudioContextClass = window.AudioContext ?? window.webkitAudioContext;
-    context = new AudioContextClass({ latencyHint: 'interactive' });
+    // 'balanced': a larger audio buffer than 'interactive'. On Android, the smallest buffer leaves no time
+    // for a short delay on the audio thread, and a late buffer is a click. The cost is a few milliseconds.
+    context = new AudioContextClass({ latencyHint: 'balanced' });
     tone = new TonePlayer(context);
   }
   if (context.state !== 'running') context.resume().catch(() => {});
@@ -262,7 +273,10 @@ async function keepAwake(): Promise<void> {
 }
 
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState !== 'visible') return;
+  if (document.visibilityState !== 'visible') {
+    releaseTone();
+    return;
+  }
   void keepAwake();
   if (context && context.state !== 'running') context.resume().catch(() => {});
   if (micTrack && micTrack.readyState === 'ended') showError(STOPPED_TEXT, true);
@@ -463,6 +477,9 @@ function resize(): void {
   layout = new StaffLayout(width, height);
 }
 
+/** The tone that a finger holds now. */
+let held: { pointerId: number; voice: ToneVoice; time: number } | null = null;
+
 canvas.addEventListener('pointerdown', (event) => {
   event.preventDefault();
   const rect = canvas.getBoundingClientRect();
@@ -470,10 +487,30 @@ canvas.addEventListener('pointerdown', (event) => {
   const clamped = Math.min(Math.max(step, TAP_LOWEST_STEP), TAP_HIGHEST_STEP);
   const note = settings.key.noteAtStep(clamped);
   if (!note) return;
-  ensureContext().tone.play(note.frequency);
-  reference = { step: clamped, time: now() };
+  // The tone sounds while the finger holds it. The capture sends the release here, even off the staff.
+  try {
+    canvas.setPointerCapture(event.pointerId);
+  } catch {
+    // The pointer is already gone: pointerup comes anyway.
+  }
+  held = { pointerId: event.pointerId, voice: ensureContext().tone.start(note.frequency), time: now() };
+  reference = { step: clamped, releasedAt: null };
   keepKeysOpen();
 });
+
+/** Stops the held tone. With `pointerId`, only if that finger holds it (another finger can start a new tone). */
+function releaseTone(pointerId?: number): void {
+  if (!held || (pointerId !== undefined && held.pointerId !== pointerId)) return;
+  held.voice.release();
+  if (reference && reference.releasedAt === null) reference.releasedAt = Math.max(now(), held.time + TONE_MIN_SECONDS);
+  held = null;
+  keepKeysOpen();
+}
+
+for (const type of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) {
+  canvas.addEventListener(type, (event) => releaseTone(event.pointerId));
+}
+window.addEventListener('blur', () => releaseTone());
 
 // ---- Render loop ----
 
@@ -535,7 +572,7 @@ function render(): void {
     key: settings.key,
     tolerance,
     signature: signatureBase,
-    keyPulse: referenceFade(t - keyChosenAt),
+    keyPulse: keyPulseFade(t - keyChosenAt),
     current: null,
     trace: [],
     now: t,
@@ -558,10 +595,10 @@ function render(): void {
     if (r) display.trace.push({ time: point.time, position: r.position, cents: r.cents });
   }
 
-  // The tapped note: blue for 2 seconds. It fades in the last 0.5 s.
+  // The tapped note: blue while its tone sounds, then it fades out with the tone.
   if (reference) {
-    const refAge = t - reference.time;
-    if (refAge < REFERENCE_SECONDS) display.reference = { step: reference.step, fade: referenceFade(refAge) };
+    const fade = reference.releasedAt === null ? 1 : referenceFade(t - reference.releasedAt);
+    if (fade > 0) display.reference = { step: reference.step, fade };
     else reference = null;
   }
 

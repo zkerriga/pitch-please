@@ -106,8 +106,9 @@
 ## Reference tones
 
 - The user can tap a line or a space on the staff to hear its note in the selected key
+- The note sounds while the finger holds it, and stops soon after the finger lets go. A quick tap gives a short note
 - The tap range is from G3 to D6
-- The tapped note shows on the staff in blue for 2 seconds
+- The tapped note shows on the staff in blue while it sounds, then fades out
 - The app hears the reference tone, so the user can test the app
 - The reference tones work even if the microphone fails
 

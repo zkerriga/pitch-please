@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { columnWidth, isInTune, tuningColor, referenceFade, noteFade, signatureOpacity, SIG_FAINT, SIG_IDLE, SIG_LIT } from '../src/staff';
+import { columnWidth, isInTune, tuningColor, keyPulseFade, referenceFade, noteFade, signatureOpacity, SIG_FAINT, SIG_IDLE, SIG_LIT } from '../src/staff';
 
 const rgb = (color: string) => color.match(/\d+/g)!.slice(0, 3).map(Number);
 const isGreen = (color: string) => {
@@ -30,12 +30,20 @@ test('the column is 13 line spaces wide', () => {
   expect(columnWidth(125)).toBe(130); // 12.5 line spaces high → 10 px each
 });
 
-test('reference tone (and new key) timing: 1 for 1.5 s, then down to 0 at 2 s', () => {
+test('new key timing: 1 for 1.5 s, then down to 0 at 2 s', () => {
+  expect(keyPulseFade(0)).toBe(1);
+  expect(keyPulseFade(1.5)).toBe(1);
+  expect(keyPulseFade(1.75)).toBeCloseTo(0.5);
+  expect(keyPulseFade(2)).toBe(0);
+  expect(keyPulseFade(-1)).toBe(0);
+});
+
+test('reference note: 1 while its tone sounds, then down to 0 in 0.5 s', () => {
+  expect(referenceFade(-0.2)).toBe(1);
   expect(referenceFade(0)).toBe(1);
-  expect(referenceFade(1.5)).toBe(1);
-  expect(referenceFade(1.75)).toBeCloseTo(0.5);
-  expect(referenceFade(2)).toBe(0);
-  expect(referenceFade(-1)).toBe(0);
+  expect(referenceFade(0.25)).toBeCloseTo(0.5);
+  expect(referenceFade(0.5)).toBe(0);
+  expect(referenceFade(3)).toBe(0);
 });
 
 test('a matched accidental goes from its base up to 80%', () => {

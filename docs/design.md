@@ -26,13 +26,13 @@ This file has only the rules that a static picture does not show.
 - Key signature: each accidental is at its base opacity, or brighter when a note matches it (in any octave)
   - Base: 60% in Idle, 14% while Playing. Down quickly when Playing starts (0.3 s), up slowly in Idle (1 second)
   - Matched: base + (80% − base) × the opacity of the matching note. So it jumps to 80% with the note and goes back to the base as the note fades
-  - The matching notes: the played note (with its timings), a reference tone on its line or space (with its timings), and a new key: a tap on a key lights all the accidentals with the timings of a reference tone
+  - The matching notes: the played note (with its timings), a reference tone on its line or space (with its timings), and a new key: a tap on a key lights all the accidentals for 1.5 s, then out in 0.5 s
 - Readout: it follows the note. In Idle, when no note shows, gray eyes appear instead of a text: they look left and right, blink twice, and fade out (4.4 s). A note replaces them at once
   - When: at the start of Idle, after 30 seconds, and after 60 seconds more. Then not again until the next Idle
   - Not in pauses while Playing, and not with an error
 - Fades: everything that ends fades out in 0.5 s
   - The note, its readout and its accidental fade as one: full for 0.1 s after the sound stops (so a bow change does not show), then out in 0.5 s. The accidental reaches its base when the note and the readout are gone
-  - Reference tone: 90% for 1.5 s, then out in 0.5 s
+  - Reference tone: 90% while the finger holds it (at least 0.3 s), then out in 0.5 s. The sound stops in about 0.3 s
 - Trace:
   - Each dot is the mean pitch of a short time slice, so vibrato and noise do not show, but a correction does
   - The dots move left at a fixed speed: 1.5 line spaces per second
