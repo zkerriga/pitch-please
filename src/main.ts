@@ -26,6 +26,7 @@ import {
 } from './audio';
 import { TONE_MIN_SECONDS } from './tone-synth';
 import { text, applyTexts } from './text';
+import { iconHtml, applyIcons, type IconName } from './icons';
 import {
   applyTokens,
   TRACE_SECONDS,
@@ -55,6 +56,10 @@ const testMode = import.meta.env.DEV && new URLSearchParams(location.search).has
 // ---- Precision levels ----
 
 type LevelId = 'max' | 'good' | 'ok';
+
+/** Precision: a target. The bigger the center, the easier the level. */
+const LEVEL_ICONS: Record<LevelId, IconName> = { max: 'levelMax', good: 'levelGood', ok: 'levelOk' };
+const levelIcon = (id: LevelId) => iconHtml(LEVEL_ICONS[id]);
 interface Level {
   id: LevelId;
   cents: number;
@@ -295,18 +300,6 @@ document.addEventListener('visibilitychange', () => {
   if (micTrack && micTrack.readyState === 'ended') showError(text.micStopped, true);
 });
 
-// ---- Icons ----
-
-const CHEVRON =
-  '<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M3 5.5 7 9.5 11 5.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-
-/** Precision: a target. The bigger the center, the easier the level. */
-function levelIcon(id: LevelId): string {
-  const ring = (r: number) => `<circle cx="12" cy="12" r="${r}" fill="none" stroke="currentColor" stroke-width="1.8"/>`;
-  const dot = { ok: 4.2, good: 2.6, max: 1.3 }[id];
-  return `<svg viewBox="0 0 24 24" aria-hidden="true">${ring(10)}${ring(6.2)}<circle cx="12" cy="12" r="${dot}" fill="currentColor"/></svg>`;
-}
-
 // ---- Popups: the "more" keys, the precision menu, and the info card ----
 
 interface Popup {
@@ -461,7 +454,7 @@ function updateKeyButtons(): void {
     button.setAttribute('aria-pressed', String(button.dataset.key === settings.key.id));
   }
   const inMore = MORE_KEYS.includes(settings.key);
-  moreButton.innerHTML = (inMore ? keyName(settings.key) : '') + CHEVRON;
+  moreButton.innerHTML = (inMore ? keyName(settings.key) : '') + iconHtml('chevron');
   moreButton.setAttribute('aria-pressed', String(inMore));
 }
 
@@ -664,6 +657,7 @@ function updateLevelLine(): void {
 
 applyTokens();
 applyTexts();
+applyIcons();
 buildControls();
 new ResizeObserver(resize).observe($('staff-box'));
 resize();

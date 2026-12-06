@@ -15,7 +15,8 @@
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <!-- Before the boot, show only the background: in dev, the styles come from the script,
-         the controls get their keys and values from the script, and the texts come from src/text/.
+         the controls get their keys and values from the script, and the texts come from src/text/,
+         and the icons (svg data-icon) from src/assets/icons/.
          The colors here come from src/tokens.ts at build time (see vite.config.ts).
          main.ts adds .ready. -->
     <style>
@@ -57,20 +58,14 @@
         </div>
         <!-- In Idle, gray eyes look around now and then: the app waits for a note. -->
         <div class="eyes" id="eyes" hidden>
-          <svg viewBox="0 0 64 32" aria-hidden="true">
-            <g class="eye"><ellipse class="ball" cx="21" cy="16" rx="9.5" ry="13" /><circle class="pupil" cx="21" cy="19" r="4.6" /></g>
-            <g class="eye"><ellipse class="ball" cx="43" cy="16" rx="9.5" ry="13" /><circle class="pupil" cx="43" cy="19" r="4.6" /></g>
-          </svg>
+          <svg data-icon="eyes" aria-hidden="true"></svg>
         </div>
         <p class="error" id="error" hidden></p>
 
         <button type="button" class="corner left" id="precision-button" data-text-aria-label="precisionLabel" aria-expanded="false"></button>
         <div class="menu" id="precision-menu" role="group" data-text-aria-label="precisionLabel" hidden></div>
         <button type="button" class="corner right" id="info-button" data-text-aria-label="infoLabel" aria-expanded="false">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <circle cx="12" cy="6.5" r="1.6" fill="currentColor" />
-            <path d="M12 11v8" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" />
-          </svg>
+          <svg data-icon="info" aria-hidden="true"></svg>
         </button>
       </section>
 
@@ -82,28 +77,11 @@
           <li data-text="infoPrivacy"></li>
         </ul>
         <a class="link" id="feedback-link" target="_blank" rel="noopener">
-          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
-            <path
-              d="M5 5h14a1.5 1.5 0 0 1 1.5 1.5v9A1.5 1.5 0 0 1 19 17h-8l-4.5 3.5V17H5a1.5 1.5 0 0 1-1.5-1.5v-9A1.5 1.5 0 0 1 5 5z"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.8"
-              stroke-linejoin="round"
-            />
-          </svg>
+          <svg data-icon="feedback" width="20" height="20" aria-hidden="true"></svg>
           <span data-text="feedback"></span>
         </a>
         <a class="link" id="source-link" target="_blank" rel="noopener">
-          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
-            <path
-              d="M8 7 3 12l5 5M16 7l5 5-5 5"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-            />
-          </svg>
+          <svg data-icon="source" width="20" height="20" aria-hidden="true"></svg>
           <span data-text="source"></span><small id="version"></small>
         </a>
       </div>
@@ -114,16 +92,7 @@
         <p class="lead" id="start-text" data-text="tagline"></p>
         <button type="button" class="go" id="start-button" data-text="startButton"></button>
         <p class="privacy">
-          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-            <rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.8" />
-            <path
-              d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.8"
-              stroke-linecap="round"
-            />
-          </svg>
+          <svg data-icon="microphone" width="18" height="18" aria-hidden="true"></svg>
           <span data-text="startPrivacy"></span>
         </p>
       </div>

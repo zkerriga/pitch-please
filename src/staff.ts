@@ -1,6 +1,8 @@
 // Draws the treble staff, the played note, the trace, and the reference note on a 2D canvas.
 // The look is in docs/styles.html. The rules that a picture does not show are in docs/design.md.
 import type { MajorKey } from './music';
+import sharpSvg from './assets/glyphs/sharp.svg?raw';
+import flatSvg from './assets/glyphs/flat.svg?raw';
 
 import {
   colors,
@@ -184,7 +186,7 @@ export function drawStaff(ctx: Ctx, layout: StaffLayout, display: StaffDisplay):
     );
     ctx.globalAlpha = signatureOpacity(display.signature, lit);
     const x = L.left + 0.45 * sp + i * SIG_STEP * sp;
-    (symbol.accidental > 0 ? drawSharp : drawFlat)(ctx, x, L.y(symbol.step), SIG_SIZE * sp, fg(1));
+    drawGlyph(ctx, symbol.accidental > 0 ? 'sharp' : 'flat', x, L.y(symbol.step), SIG_SIZE * sp, fg(1));
   });
   ctx.globalAlpha = 1;
 
@@ -315,41 +317,48 @@ function clearDots(ctx: Ctx, L: StaffLayout, x: number, step: number, opacity: n
   ctx.restore();
 }
 
-// Monoline accidentals, drawn as paths so they look the same on every device.
-// Units: the accidental size.
+// Monoline accidentals: the SVG files in src/assets/glyphs/. Paths, so they look the same on every device.
+// Units: the accidental size (SIG_SIZE line spaces). (0, 0) is the center of its line or space.
 
-function scaled(ctx: Ctx, x: number, y: number, k: number, color: string, draw: () => void): void {
+interface Glyph {
+  path: Path2D;
+  /** In the units of the glyph. */
+  lineWidth: number;
+}
+
+/** Reads the path and its stroke width from a glyph file. The file has one <path>. */
+export function parseGlyph(svg: string): { d: string; lineWidth: number } {
+  const d = /\sd="([^"]+)"/.exec(svg)?.[1];
+  const width = /\sstroke-width="([^"]+)"/.exec(svg)?.[1];
+  if (!d || !width) throw new Error('A glyph needs a path with d and stroke-width');
+  return { d, lineWidth: Number(width) };
+}
+
+// Made on the first draw: Path2D is only in the browser.
+let glyphs: { sharp: Glyph; flat: Glyph } | null = null;
+
+function glyph(name: 'sharp' | 'flat'): Glyph {
+  glyphs ??= {
+    sharp: makeGlyph(sharpSvg),
+    flat: makeGlyph(flatSvg),
+  };
+  return glyphs[name];
+}
+
+function makeGlyph(svg: string): Glyph {
+  const { d, lineWidth } = parseGlyph(svg);
+  return { path: new Path2D(d), lineWidth };
+}
+
+function drawGlyph(ctx: Ctx, name: 'sharp' | 'flat', x: number, y: number, k: number, color: string): void {
+  const g = glyph(name);
   ctx.save();
   ctx.translate(x, y);
   ctx.scale(k, k);
   ctx.strokeStyle = color;
-  ctx.lineWidth = 0.15;
+  ctx.lineWidth = g.lineWidth;
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
-  ctx.beginPath();
-  draw();
-  ctx.stroke();
+  ctx.stroke(g.path);
   ctx.restore();
-}
-
-function drawSharp(ctx: Ctx, x: number, y: number, k: number, color: string): void {
-  scaled(ctx, x, y, k, color, () => {
-    ctx.moveTo(-0.22, -1.0);
-    ctx.lineTo(-0.22, 1.15);
-    ctx.moveTo(0.22, -1.15);
-    ctx.lineTo(0.22, 1.0);
-    ctx.moveTo(-0.5, -0.28);
-    ctx.lineTo(0.5, -0.5);
-    ctx.moveTo(-0.5, 0.5);
-    ctx.lineTo(0.5, 0.28);
-  });
-}
-
-function drawFlat(ctx: Ctx, x: number, y: number, k: number, color: string): void {
-  scaled(ctx, x, y, k, color, () => {
-    ctx.moveTo(-0.3, -1.8);
-    ctx.lineTo(-0.3, 0.55);
-    ctx.bezierCurveTo(0.1, 0.35, 0.6, 0.05, 0.45, -0.22);
-    ctx.bezierCurveTo(0.3, -0.5, -0.05, -0.35, -0.3, -0.05);
-  });
 }
