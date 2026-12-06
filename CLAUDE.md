@@ -4,6 +4,7 @@
 - `docs/design.md`: design rules that a static picture does not show
 - `docs/styles.html`: the final design, in many situations. `docs/design-decisions.html`: the reasons
 - `src/text/`: all texts that the user sees, by key. Only the brand name "Pitch, Please!" stays in the code. `tests/text.test.ts` keeps texts out of `index.html`
+- `src/tokens.ts`: the colors, timings, and opacities of the app, with comments. The CSS gets them as variables. Staff geometry and sound settings stay in their modules
 - `tests/visual/`: screenshot tests (`npm run test:visual`). Run them after each change that can change the visuals. If the change is on purpose, update the screenshots and look at each one
 - `preview/`: a dev tool that shows the real app in many devices
 - `experiments/`: dev tools from finished investigations, with their results. Not in the build

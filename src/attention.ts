@@ -1,12 +1,7 @@
 // What the user does now: Idle, Playing, or Adjusting (see "Idleness states" in docs/design.md).
 // Pure logic with an explicit clock (seconds), so the timings can be tested. Tested in tests/attention.test.ts.
 
-/** Playing ends (back to Idle) after this long without a note. */
-export const PAUSE_SECONDS = 40;
-/** Adjusting ends this long after the last interaction stops. */
-export const ADJUST_SECONDS = 10;
-/** In Idle, the eyes show at its start, then after these gaps. Not again until the next Idle. */
-export const EYES_GAPS = [0, 30, 60];
+import { PAUSE_SECONDS, ADJUST_SECONDS, EYES_GAPS } from './tokens';
 
 export class Attention {
   playing = false;

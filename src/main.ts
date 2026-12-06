@@ -7,11 +7,8 @@ import {
   drawStaff,
   tuningColor,
   columnWidth,
-  TRACE_SECONDS,
   TAP_LOWEST_STEP,
   TAP_HIGHEST_STEP,
-  SIG_IDLE,
-  SIG_FAINT,
   keyPulseFade,
   referenceFade,
   noteFade,
@@ -29,6 +26,16 @@ import {
 } from './audio';
 import { TONE_MIN_SECONDS } from './tone-synth';
 import { text, applyTexts } from './text';
+import {
+  applyTokens,
+  TRACE_SECONDS,
+  SIG_IDLE,
+  SIG_FAINT,
+  SIG_DOWN_SECONDS,
+  SIG_UP_SECONDS,
+  KEYS_IDLE_SECONDS,
+  KEYS_FADE_SECONDS,
+} from './tokens';
 
 // TODO: put the link of the Tally feedback form here (see docs/specification.md).
 const FEEDBACK_URL = 'https://tally.so/r/TODO';
@@ -343,8 +350,6 @@ document.addEventListener(
 // After KEYS_IDLE_SECONDS without them, the user has decided: the row fades out slowly.
 // A tap on the chevron opens or closes it at once.
 
-const KEYS_IDLE_SECONDS = 10;
-const KEYS_FADE_SECONDS = 1;
 let keysTimer: number | undefined;
 
 function setKeysOpen(open: boolean): void {
@@ -528,8 +533,6 @@ window.addEventListener('blur', () => releaseTone());
 let readoutText: string | null = null;
 
 // The base opacity of the key signature: down quickly when Playing starts, up slowly when Idle comes back.
-const SIG_DOWN_SECONDS = 0.3;
-const SIG_UP_SECONDS = 1;
 let signatureBase = SIG_IDLE;
 let lastRender = now();
 let shownState = '';
@@ -659,6 +662,7 @@ function updateLevelLine(): void {
 
 // ---- Boot ----
 
+applyTokens();
 applyTexts();
 buildControls();
 new ResizeObserver(resize).observe($('staff-box'));

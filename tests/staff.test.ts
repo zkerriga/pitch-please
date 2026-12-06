@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest';
-import { columnWidth, isInTune, tuningColor, keyPulseFade, referenceFade, noteFade, signatureOpacity, SIG_FAINT, SIG_IDLE, SIG_LIT } from '../src/staff';
+import { columnWidth, isInTune, tuningColor, keyPulseFade, referenceFade, noteFade, signatureOpacity } from '../src/staff';
+import { SIG_FAINT, SIG_IDLE, SIG_LIT } from '../src/tokens';
 
 const rgb = (color: string) => color.match(/\d+/g)!.slice(0, 3).map(Number);
 const isGreen = (color: string) => {

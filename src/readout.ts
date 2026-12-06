@@ -1,9 +1,7 @@
 // A calm readout: the numbers change at most 5 times a second, and "in tune" has hysteresis.
 // Pure logic with an explicit clock (seconds). Tested in tests/readout.test.ts.
 import type { Note } from './music';
-
-/** The shown cents and Hz change at most once in this time. They show the mean of the frames in it. */
-export const READOUT_SECONDS = 0.2;
+import { READOUT_SECONDS } from './tokens';
 
 /** "In tune" starts inside the limit, but ends only this far past it (in cents). */
 export function tuneMargin(limit: number): number {

@@ -2,16 +2,23 @@
 import { defineConfig, type Plugin } from 'vite';
 import basicSsl from '@vitejs/plugin-basic-ssl';
 import { text, isPlainKey } from './src/text';
+import { colors, type ColorName } from './src/tokens';
 
 // %text.key% in index.html: a text that must be in the HTML file itself, for example the meta
 // description (link previews do not run scripts). The other texts come from main.ts (applyTexts).
+// %color.name%: a color from src/tokens.ts that the page needs before the script runs.
 const htmlTexts: Plugin = {
   name: 'html-texts',
   transformIndexHtml: (html) =>
-    html.replace(/%text\.(\w+)%/g, (_, key: string) => {
-      if (!isPlainKey(key)) throw new Error(`index.html: no text for the key "${key}"`);
-      return text[key];
-    }),
+    html
+      .replace(/%text\.(\w+)%/g, (_, key: string) => {
+        if (!isPlainKey(key)) throw new Error(`index.html: no text for the key "${key}"`);
+        return text[key];
+      })
+      .replace(/%color\.(\w+)%/g, (_, name: string) => {
+        if (!(name in colors)) throw new Error(`index.html: no color "${name}" in src/tokens.ts`);
+        return colors[name as ColorName];
+      }),
 };
 
 // `npm run dev:phone` serves HTTPS on the local network: phones allow the
