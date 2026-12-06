@@ -1,6 +1,6 @@
 // The texts that the user sees. Now English only.
 // To add a language: copy en.ts with the type Text (TypeScript then finds each missing key), and choose it here.
-import { en } from './en';
+import { en } from './en.ts';
 
 export type Text = typeof en;
 

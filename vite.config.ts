@@ -1,8 +1,8 @@
 /// <reference types="vitest/config" />
 import { defineConfig, type Plugin } from 'vite';
 import basicSsl from '@vitejs/plugin-basic-ssl';
-import { text, isPlainKey } from './src/text';
-import { colors, type ColorName } from './src/tokens';
+import { text, isPlainKey } from './src/text/index.ts';
+import { colors, type ColorName } from './src/tokens.ts';
 
 // %text.key% in index.html: a text that must be in the HTML file itself, for example the meta
 // description (link previews do not run scripts). The other texts come from main.ts (applyTexts).
