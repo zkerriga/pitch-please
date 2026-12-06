@@ -19,15 +19,15 @@
     <div class="column" id="column">
       <header class="controls">
         <div class="keys" id="keys" role="group" aria-label="Major key">
-          <!-- The second row: it opens over the Sensitivity row, so the staff does not change size. -->
+          <!-- The second row: it opens over the Noise filter row, so the staff does not change size. -->
           <div class="more-keys" id="more-keys" role="group" aria-label="More keys" hidden></div>
         </div>
         <div class="row">
-          <label class="sensitivity">
-            <span>Sensitivity</span>
-            <input type="range" id="sensitivity" min="0" max="1" step="0.01" />
+          <!-- One control: the gray line is the live sound level, the blue thumb is the filter. -->
+          <label class="filter" id="filter-row">
+            <span>Noise filter</span>
+            <input type="range" id="filter" min="0" max="1" step="0.01" />
           </label>
-          <div class="meter" aria-hidden="true"><i id="level"></i></div>
         </div>
       </header>
 
@@ -42,7 +42,13 @@
           <span class="hz target" id="hz-target"></span>
           <span class="hz played" id="hz-played"></span>
         </div>
-        <span class="idle" id="idle">Play a note…</span>
+        <!-- In Idle, gray eyes look around now and then: the app waits for a note. -->
+        <div class="eyes" id="eyes" hidden>
+          <svg viewBox="0 0 64 32" aria-hidden="true">
+            <g class="eye"><ellipse class="ball" cx="21" cy="16" rx="9.5" ry="13" /><circle class="pupil" cx="21" cy="19" r="4.6" /></g>
+            <g class="eye"><ellipse class="ball" cx="43" cy="16" rx="9.5" ry="13" /><circle class="pupil" cx="43" cy="19" r="4.6" /></g>
+          </svg>
+        </div>
         <p class="error" id="error" hidden></p>
 
         <button type="button" class="corner left" id="precision-button" aria-label="Precision" aria-expanded="false"></button>

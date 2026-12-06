@@ -125,9 +125,9 @@
   <body>
     <h1>Design decisions</h1>
     <p class="lead">
-      The staff and the controls of Pitch, Please!, decided in 5 rounds of mockups (December 2026). Each section shows
+      The staff and the controls of Pitch, Please!, decided in 6 rounds of mockups (December 2026). Each section shows
       the chosen option first, then the rejected ones. A quote is the reason the user gave. Without a quote, the note
-      explains the choice. The pictures come from <code>docs/design-rounds.html</code> (the rounds, frozen) and
+      explains the choice. The pictures come from <code>docs/design-rounds.html</code> (rounds 1–5, frozen), <code>docs/design-round-6.html</code> (round 6, frozen) and
       <code>docs/styles.html</code> (the final design).
     </p>
     <p class="lead">The decisions follow the design principles in <code>docs/specification.md</code>:</p>
@@ -141,7 +141,7 @@
     <div id="sections"></div>
 
     <script type="module">
-      // A picture: [file, query, tag, title, note]. file 's' = design-rounds.html, 'f' = styles.html (final).
+      // A picture: [file, query, tag, title, note]. file 's' = design-rounds.html, 'r6' = design-round-6.html, 'f' = styles.html (final).
       const SECTIONS = [
         {
           title: 'Result',
@@ -260,6 +260,30 @@
             ['s', 'round=5&pick=5', 'rejected', 'Bottom sheet', 'More room, but it covers the staff and works differently from the precision menu.'],
           ],
         },
+        {
+          title: 'Noise filter: one thin line, faint while you play',
+          decision:
+            'The sound level and the filter are one control. Gray is the sound, blue is what you choose: if the gray line does not reach the thumb, no note shows. The line is as thin as a staff line, because it is less important than the staff. While the user plays, it is faint. Round 6 is in <code>docs/design-round-6.html</code>.',
+          pictures: [
+            ['r6', 'pick=17&key=D', 'chosen', 'Quiet, one control', 'The user learns it by watching the gray line move. Here the violin is too quiet for the filter.'],
+            ['r6', 'pick=16&key=D', 'chosen', 'Faint while playing', 'The filter works, so it steps back, as the corner buttons.'],
+            ['r6', 'pick=0&key=D', 'rejected', 'Slider and meter (before)', 'The meter does not line up with anything, and it does not show how it is related to the slider.'],
+            ['r6', 'pick=4&key=D', 'rejected', 'Gate tick on the meter', '<q>Now I have a slider that also changes something on the right.</q>'],
+            ['r6', 'pick=8&key=D', 'rejected', 'One control, two colors', '<q>This dual-color setup is indeed confusing.</q> A bright blue line that moves takes attention.'],
+            ['r6', 'pick=11&key=D', 'rejected', 'One control, gray, full size', '<q>The microphone bar is bigger than the note staff, while it is less important.</q>'],
+          ],
+        },
+        {
+          title: 'States: Idle, Playing, Adjusting. The controls change together',
+          decision:
+            'While the user plays, all the controls step back, so the note, its name, "in tune" and the active accidental get the attention. Pauses up to 40 s are part of playing, so nothing flashes between notes. A touch on any control makes all of them clear for 10 s. Rejected: a timer for each control (mixed states look random), a 20 s hold only for the noise filter, 100% key signature for 3 s after a key tap (now a reference-tone pulse to 80%), and the "Play a note…" text (now gray eyes, in Idle only). The rules are in <code>docs/design.md</code>.',
+          pictures: [
+            ['f', 'pick=0', 'chosen', 'Idle', 'All controls clear. Gray eyes look around now and then.'],
+            ['f', 'pick=2', 'chosen', 'Playing', 'Controls at 25%, the key signature at 14%, the active accidental at 80%.'],
+            ['f', 'pick=22', 'chosen', 'Adjusting while playing', '<q>All button elements just highlighted together and fade together.</q>'],
+            ['f', 'pick=23', 'chosen', 'Pause between notes', 'Still Playing: no eyes, nothing comes back.'],
+          ],
+        },
       ];
 
       const TEXT_ONLY = [
@@ -271,7 +295,7 @@
         'Sensitivity: stays at the top, next to the level meter.',
       ];
 
-      const FILES = { s: 'design-rounds.html', f: 'styles.html' };
+      const FILES = { s: 'design-rounds.html', r6: 'design-round-6.html', f: 'styles.html' };
       const root = document.getElementById('sections');
       SECTIONS.forEach((section, n) => {
         const el = document.createElement('section');

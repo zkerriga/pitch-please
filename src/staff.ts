@@ -22,10 +22,19 @@ const UNITS = EDGE + 0.7 + 3 * 0.85 + 0.45 + 2.2 + LEDGER + REF_GAP + LEDGER + E
 
 const SIG_STEP = 0.4; // distance between key-signature accidentals, in line spaces
 const SIG_SIZE = 0.48; // accidental size, in line spaces
-const SIG_CHOSEN = 1; // for 3 s after the user taps a key
-const SIG_IDLE = 0.6; // when no note shows
-const SIG_ACTIVE = 0.8; // the accidental of the played note
-const SIG_FAINT = 0.14; // the other accidentals while a note shows
+/** Key signature: the base opacity in Idle. */
+export const SIG_IDLE = 0.6;
+/** Key signature: the base opacity while Playing. */
+export const SIG_FAINT = 0.14;
+/** Key signature: an accidental that a note matches (the played note, a reference tone, or a new key). */
+export const SIG_LIT = 0.8;
+/** Everything that ends fades out in this time: the note (with its readout and accidental) and the reference tone. */
+export const FADE_SECONDS = 0.5;
+/** After the sound stops, the note stays full this long, so a short gap (a bow change) does not show. */
+export const NOTE_HOLD_SECONDS = 0.1;
+/** The reference tone: 2 s, the last FADE_SECONDS fade out. A new key lights the key signature with the same timing. */
+export const REFERENCE_SECONDS = 2;
+const REFERENCE_OPACITY = 0.9;
 const TRACE_SPEED = 1.5; // line spaces per second
 
 const FG = 'rgba(242, 242, 242, ';
@@ -36,18 +45,36 @@ export interface StaffDisplay {
   key: MajorKey;
   /** The precision level: the limit in cents. */
   tolerance: number;
-  /** True for 3 s after the user taps a key. */
-  keyChosen: boolean;
+  /** The base opacity of the key signature: from SIG_IDLE (Idle) to SIG_FAINT (Playing). */
+  signature: number;
+  /** 0…1: a new key lights all the accidentals (see referenceFade). */
+  keyPulse: number;
   /** The note being played, or null when nothing shows. */
   current: { position: number; cents: number; targetStep: number; opacity: number } | null;
   /** Recent pitches. `time` is in seconds, on the same clock as `now`. */
   trace: { time: number; position: number; cents: number }[];
   now: number;
-  /** The tapped reference note. */
-  reference: { step: number; opacity: number } | null;
+  /** The tapped reference note. `fade`: 0…1, see referenceFade. */
+  reference: { step: number; fade: number } | null;
 }
 
 type Ctx = CanvasRenderingContext2D;
+
+/** The reference tone (and a new key): 1 until the last FADE_SECONDS, then down to 0 at REFERENCE_SECONDS. */
+export function referenceFade(age: number): number {
+  if (age < 0 || age >= REFERENCE_SECONDS) return 0;
+  return Math.min(1, (REFERENCE_SECONDS - age) / FADE_SECONDS);
+}
+
+/** The played note, its readout and its accidental, `silence` seconds after the sound stopped: 1, then down to 0. */
+export function noteFade(silence: number): number {
+  return Math.min(1, Math.max(0, 1 - (silence - NOTE_HOLD_SECONDS) / FADE_SECONDS));
+}
+
+/** An accidental: from the base opacity up to SIG_LIT, as much as a matching note is visible (0…1). */
+export function signatureOpacity(base: number, lit: number): number {
+  return base + (SIG_LIT - base) * lit;
+}
 
 /** The width of the app column for a given staff height, in CSS px. */
 export function columnWidth(staffHeight: number): number {
@@ -116,14 +143,14 @@ export function drawStaff(ctx: Ctx, layout: StaffLayout, display: StaffDisplay):
   ctx.clearRect(0, 0, L.width, L.height);
 
   // Helper lines at the ledger-line positions: dotted.
-  ctx.strokeStyle = fg(0.22);
+  ctx.strokeStyle = fg(0.25);
   ctx.lineWidth = 2;
   ctx.lineCap = 'round';
   ctx.setLineDash([0, 9]);
   for (const s of [26, 28, 40, 42]) line(ctx, L.left, L.y(s), L.right, L.y(s));
   ctx.setLineDash([]);
   ctx.lineCap = 'butt';
-  if (display.reference) clearDots(ctx, L, L.referenceX, display.reference.step, display.reference.opacity);
+  if (display.reference) clearDots(ctx, L, L.referenceX, display.reference.step, REFERENCE_OPACITY * display.reference.fade);
   if (display.current) clearDots(ctx, L, L.noteX, display.current.targetStep, display.current.opacity);
 
   // Staff lines: hairlines.
@@ -142,19 +169,25 @@ export function drawStaff(ctx: Ctx, layout: StaffLayout, display: StaffDisplay):
   ctx.globalAlpha = 1;
 
   // Key signature. Each accidental is one path, so the crossings are not darker.
+  // An accidental lights up when a note matches it (in any octave): the played note, the reference tone, or a new key.
   const current = display.current;
+  const reference = display.reference;
+  const matches = (symbol: { step: number }, step: number) => symbol.step % 7 === step % 7;
   symbols.forEach((symbol, i) => {
-    const active = current && symbol.step % 7 === current.targetStep % 7;
-    ctx.globalAlpha = !current ? (display.keyChosen ? SIG_CHOSEN : SIG_IDLE) : active ? SIG_ACTIVE : SIG_FAINT;
+    const lit = Math.max(
+      display.keyPulse,
+      current && matches(symbol, current.targetStep) ? current.opacity : 0,
+      reference && matches(symbol, reference.step) ? reference.fade : 0,
+    );
+    ctx.globalAlpha = signatureOpacity(display.signature, lit);
     const x = L.left + 0.45 * sp + i * SIG_STEP * sp;
     (symbol.accidental > 0 ? drawSharp : drawFlat)(ctx, x, L.y(symbol.step), SIG_SIZE * sp, fg(1));
   });
   ctx.globalAlpha = 1;
 
   // Reference tone (tapped), in its own column on the right.
-  const reference = display.reference;
   if (reference) {
-    ctx.globalAlpha = reference.opacity;
+    ctx.globalAlpha = REFERENCE_OPACITY * reference.fade;
     drawLedgerLines(ctx, L, L.referenceX, reference.step, ACCENT);
     ctx.fillStyle = ACCENT;
     notehead(ctx, L, L.referenceX, L.y(reference.step));

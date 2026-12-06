@@ -160,20 +160,29 @@ button {
 .row {
   display: flex;
   align-items: center;
-  gap: 14px;
   min-height: 34px;
 }
 
-.sensitivity {
+/* Noise filter: one control. The gray line is the live sound level (--level, set by the script).
+   The blue thumb is the filter: what you choose. If the line does not reach the thumb, no note shows.
+   The line has the weight of a staff line, because it is less important than the staff.
+   The touch area stays 24px tall. */
+
+.filter {
+  --track: 3px;
+  --thumb: 12px;
+  --line: calc(var(--thumb) / 2 + var(--level, 0) * (100% - var(--thumb)));
   flex: 1;
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
+  font-size: 13px;
+  color: var(--muted);
   cursor: pointer;
+  transition: opacity 1s;
 }
 
-.sensitivity input {
-  --fill: 50%;
+.filter input {
   flex: 1;
   min-width: 0;
   height: 24px;
@@ -184,18 +193,18 @@ button {
   cursor: pointer;
 }
 
-.sensitivity input::-webkit-slider-runnable-track {
-  height: 4px;
-  border-radius: 2px;
+.filter input::-webkit-slider-runnable-track {
+  height: var(--track);
+  border-radius: calc(var(--track) / 2);
   background:
-    linear-gradient(var(--accent), var(--accent)) 0 / var(--fill) 100% no-repeat,
+    linear-gradient(#6e6e73, #6e6e73) 0 / var(--line) 100% no-repeat,
     var(--panel);
 }
 
-.sensitivity input::-webkit-slider-thumb {
-  width: 16px;
-  height: 16px;
-  margin-top: -6px;
+.filter input::-webkit-slider-thumb {
+  width: var(--thumb);
+  height: var(--thumb);
+  margin-top: calc((var(--track) - var(--thumb)) / 2);
   border: 0;
   border-radius: 50%;
   background: var(--accent);
@@ -203,38 +212,19 @@ button {
   appearance: none;
 }
 
-.sensitivity input::-moz-range-track {
-  height: 4px;
-  border-radius: 2px;
-  background: var(--panel);
+.filter input::-moz-range-track {
+  height: var(--track);
+  border-radius: calc(var(--track) / 2);
+  background:
+    linear-gradient(#6e6e73, #6e6e73) 0 / var(--line) 100% no-repeat,
+    var(--panel);
 }
 
-.sensitivity input::-moz-range-progress {
-  height: 4px;
-  border-radius: 2px;
-  background: var(--accent);
-}
-
-.sensitivity input::-moz-range-thumb {
-  width: 16px;
-  height: 16px;
+.filter input::-moz-range-thumb {
+  width: var(--thumb);
+  height: var(--thumb);
   border: 0;
   border-radius: 50%;
-  background: var(--accent);
-}
-
-.meter {
-  width: 40px;
-  height: 8px;
-  border-radius: 4px;
-  background: var(--panel);
-  overflow: hidden;
-}
-
-.meter i {
-  display: block;
-  width: 0;
-  height: 100%;
   background: var(--accent);
 }
 
@@ -321,9 +311,91 @@ button {
   justify-self: start;
 }
 
-.idle {
-  font-size: 26px;
-  color: var(--muted);
+/* Eyes: in Idle, at its start, after 30 s, and after 60 s more. Gray and calm: they look left and right,
+   blink twice, and fade out. A note replaces them at once. */
+.eyes {
+  width: 52px;
+  height: 26px;
+  opacity: 0;
+}
+
+.eyes svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.eyes .ball {
+  fill: var(--muted);
+}
+
+.eyes .pupil {
+  fill: var(--bg);
+}
+
+.eyes .eye,
+.eyes .pupil {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.eyes.look {
+  animation: eyes-show 4.4s ease-in-out both;
+}
+
+.eyes.look .pupil {
+  animation: eyes-look 4.4s ease-in-out both;
+}
+
+.eyes.look .eye {
+  animation: eyes-blink 4.4s linear both;
+}
+
+@keyframes eyes-show {
+  0% {
+    opacity: 0;
+  }
+  8%,
+  88% {
+    opacity: 0.6;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes eyes-look {
+  0%,
+  14% {
+    transform: translateX(0);
+  }
+  22%,
+  34% {
+    transform: translateX(-3.5px);
+  }
+  44%,
+  56% {
+    transform: translateX(3.5px);
+  }
+  64%,
+  100% {
+    transform: translateX(0);
+  }
+}
+
+@keyframes eyes-blink {
+  0%,
+  67%,
+  73%,
+  77%,
+  83%,
+  100% {
+    transform: scaleY(1);
+  }
+  70%,
+  80% {
+    transform: scaleY(0.1);
+  }
 }
 
 .error {
@@ -378,9 +450,20 @@ button {
   color: #fff;
 }
 
-/* Faint while a note shows, as the key signature. */
-.playing .corner:not([aria-expanded='true']) {
+/* States (docs/design.md): the controls are faint while Playing, and clear in Idle and while Adjusting.
+   All of them change together. Clear at once on an interaction, slow (1 s) for all other changes. */
+.keys,
+.filter,
+.corner {
+  transition: opacity 1s;
+}
+
+.playing:not(.adjusting) :is(.keys, .filter, .corner) {
   opacity: 0.25;
+}
+
+.adjusting :is(.keys, .filter, .corner) {
+  transition-duration: 0.15s;
 }
 
 .menu {

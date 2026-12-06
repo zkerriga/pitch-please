@@ -11,8 +11,14 @@ import {
   TRACE_SECONDS,
   TAP_LOWEST_STEP,
   TAP_HIGHEST_STEP,
+  SIG_IDLE,
+  SIG_FAINT,
+  REFERENCE_SECONDS,
+  referenceFade,
+  noteFade,
   type StaffDisplay,
 } from './staff';
+import { Attention } from './attention';
 import { openMicrophone, PitchListener, TonePlayer, startDemo, type PitchFrame } from './audio';
 
 // TODO: put the link of the Tally feedback form here (see docs/specification.md).
@@ -46,12 +52,15 @@ const DEFAULT_LEVEL = LEVELS[1];
 
 interface Settings {
   key: MajorKey;
-  sensitivity: number;
+  /** The noise filter, 0…1: from FILTER_MIN_DB to FILTER_MAX_DB. */
+  filter: number;
   level: Level;
 }
 
 interface SavedSettings {
   key?: string;
+  filter?: number;
+  /** Before the noise filter: 1 = the most sensitive (the lowest gate). */
   sensitivity?: number;
   level?: string;
 }
@@ -67,7 +76,12 @@ const saved: SavedSettings = (() => {
 
 const settings: Settings = {
   key: KEYS.find((k) => k.name === saved.key) ?? DEFAULT_KEY,
-  sensitivity: typeof saved.sensitivity === 'number' ? saved.sensitivity : 0.5,
+  filter:
+    typeof saved.filter === 'number'
+      ? saved.filter
+      : typeof saved.sensitivity === 'number'
+        ? 1 - saved.sensitivity
+        : 0.5,
   level: LEVELS.find((l) => l.id === saved.level) ?? DEFAULT_LEVEL,
 };
 
@@ -75,7 +89,7 @@ function saveSettings(): void {
   try {
     const value: SavedSettings = {
       key: settings.key.name,
-      sensitivity: settings.sensitivity,
+      filter: settings.filter,
       level: settings.level.id,
     };
     localStorage.setItem(STORAGE_KEY, JSON.stringify(value));
@@ -93,6 +107,11 @@ let trace: { time: number; frequency: number }[] = [];
 let reference: { step: number; time: number } | null = null;
 let keyChosenAt = -Infinity;
 
+// Idle, Playing, or Adjusting (see "States" in docs/design.md).
+const attention = new Attention(now());
+/** True after listening started without an error. The eyes show only then. */
+let listening = false;
+
 let context: AudioContext | null = null;
 let listener: PitchListener | null = null;
 let tone: TonePlayer | null = null;
@@ -104,13 +123,17 @@ function onFrame(frame: PitchFrame): void {
   if (frame.frequency) {
     lastFrequency = frame.frequency;
     lastHeard = t;
+    attention.sound(t);
     trace.push({ time: t, frequency: frame.frequency });
   }
 }
 
+// The noise filter and its level line use the same scale (dBFS of the RMS level).
+const FILTER_MIN_DB = -60;
+const FILTER_MAX_DB = -20;
+
 function applyGate(): void {
-  // Sensitivity 0 → -20 dBFS gate, 1 → -60 dBFS gate.
-  if (listener) listener.gate = 10 ** (-(20 + settings.sensitivity * 40) / 20);
+  if (listener) listener.gate = 10 ** ((FILTER_MIN_DB + settings.filter * (FILTER_MAX_DB - FILTER_MIN_DB)) / 20);
 }
 
 // ---- Audio start ----
@@ -201,6 +224,11 @@ async function start(): Promise<void> {
     error ??= `Audio does not work in this browser: ${e instanceof Error ? e.message : String(e)}`;
   }
   showError(error);
+  if (!error) {
+    // Idle starts now: errors mean that the app did not start.
+    listening = true;
+    attention.restartIdle(now());
+  }
   $('start').hidden = true;
   button.disabled = false;
 }
@@ -209,6 +237,7 @@ let errorRetry = false;
 
 function showError(text: string | null, retry = false): void {
   const el = $('error');
+  if (text) listening = false;
   errorRetry = !!text && retry;
   el.hidden = !text;
   el.textContent = text ?? '';
@@ -269,6 +298,9 @@ function addPopup(button: HTMLElement, panel: HTMLElement): Popup {
 function setOpen(popup: Popup | null, open = true): void {
   for (const p of popups) {
     const show = p === popup && open;
+    // An open popup is a continuous interaction: Adjusting lasts until it closes.
+    if (show) attention.begin(p.panel.id, now());
+    else attention.end(p.panel.id, now());
     p.panel.hidden = !show;
     p.button.setAttribute('aria-expanded', String(show));
   }
@@ -301,6 +333,9 @@ function setKeysOpen(open: boolean): void {
   row.classList.remove('closing');
   row.hidden = !open;
   moreButton.setAttribute('aria-expanded', String(open));
+  // The open row is a continuous interaction. It stops when the row is closed (after its fade).
+  if (open) attention.begin('more-keys', now());
+  else attention.end('more-keys', now());
   if (open) keysTimer = window.setTimeout(fadeKeys, KEYS_IDLE_SECONDS * 1000);
 }
 
@@ -325,6 +360,7 @@ function keyButton(key: MajorKey): HTMLButtonElement {
   button.addEventListener('click', () => {
     settings.key = key;
     keyChosenAt = now();
+    attention.touch(keyChosenAt);
     saveSettings();
     updateKeyButtons();
     keepKeysOpen();
@@ -347,16 +383,18 @@ function buildControls(): void {
   moreButton.addEventListener('click', () => setKeysOpen(moreKeys.hidden === true));
   updateKeyButtons();
 
-  const slider = $<HTMLInputElement>('sensitivity');
-  const showSlider = () => slider.style.setProperty('--fill', `${settings.sensitivity * 100}%`);
-  slider.value = String(settings.sensitivity);
-  showSlider();
-  slider.addEventListener('input', () => {
-    settings.sensitivity = Number(slider.value);
-    showSlider();
+  const filter = $<HTMLInputElement>('filter');
+  filter.value = String(settings.filter);
+  filter.addEventListener('input', () => {
+    settings.filter = Number(filter.value);
     applyGate();
     saveSettings();
+    attention.touch(now());
   });
+  // A drag on the filter is a continuous interaction: it stops when the finger or the mouse lets go.
+  filter.addEventListener('pointerdown', () => attention.begin('filter', now()));
+  for (const type of ['pointerup', 'pointercancel']) window.addEventListener(type, () => attention.end('filter', now()));
+  filter.addEventListener('change', () => attention.end('filter', now()));
 
   // Precision: three levels above the button. A tap on a level chooses it and closes the menu.
   const menu = $('precision-menu');
@@ -440,24 +478,72 @@ canvas.addEventListener('pointerdown', (event) => {
 // ---- Render loop ----
 
 let readoutText: string | null = null;
-let playing = false;
+
+// The base opacity of the key signature: down quickly when Playing starts, up slowly when Idle comes back.
+const SIG_DOWN_SECONDS = 0.3;
+const SIG_UP_SECONDS = 1;
+let signatureBase = SIG_IDLE;
+let lastRender = now();
+let shownState = '';
+
+function updateSignatureBase(t: number): void {
+  const dt = Math.min(0.1, Math.max(0, t - lastRender));
+  lastRender = t;
+  const target = attention.playing ? SIG_FAINT : SIG_IDLE;
+  const span = SIG_IDLE - SIG_FAINT;
+  if (target < signatureBase) signatureBase = Math.max(target, signatureBase - (span / SIG_DOWN_SECONDS) * dt);
+  else signatureBase = Math.min(target, signatureBase + (span / SIG_UP_SECONDS) * dt);
+}
+
+// The controls (keys, noise filter, precision, info) are faint while Playing, and clear while Adjusting.
+function updateState(t: number): void {
+  attention.update(t);
+  const state = `${attention.playing}|${attention.adjusting(t)}`;
+  if (state === shownState) return;
+  shownState = state;
+  document.body.classList.toggle('playing', attention.playing);
+  document.body.classList.toggle('adjusting', attention.adjusting(t));
+}
+
+// ---- Eyes: in Idle, instead of a "Play a note" text ----
+
+function showEyes(): void {
+  const eyes = $('eyes');
+  eyes.hidden = false;
+  eyes.classList.remove('look');
+  void eyes.getBoundingClientRect(); // restart the animation
+  eyes.classList.add('look');
+}
+
+function hideEyes(): void {
+  const eyes = $('eyes');
+  if (eyes.hidden) return;
+  eyes.hidden = true;
+  eyes.classList.remove('look');
+}
+
+$('eyes').addEventListener('animationend', (event) => {
+  if (event.target === event.currentTarget) hideEyes();
+});
 
 function render(): void {
   const t = now();
   const tolerance = settings.level.cents;
+  updateState(t);
+  updateSignatureBase(t);
   const display: StaffDisplay = {
     key: settings.key,
     tolerance,
-    keyChosen: t - keyChosenAt < 3,
+    signature: signatureBase,
+    keyPulse: referenceFade(t - keyChosenAt),
     current: null,
     trace: [],
     now: t,
     reference: null,
   };
 
-  // The note: full for 0.2 s after the sound stops, then out in 1.3 s.
-  const age = t - lastHeard;
-  const opacity = age < 0.2 ? 1 : Math.max(0, 1 - (age - 0.2) / 1.3);
+  // The note, its readout and its accidental fade together after the sound stops.
+  const opacity = noteFade(t - lastHeard);
   let reading: Reading | null = null;
   if (opacity > 0 && lastFrequency) {
     reading = settings.key.reading(lastFrequency);
@@ -475,18 +561,17 @@ function render(): void {
   // The tapped note: blue for 2 seconds. It fades in the last 0.5 s.
   if (reference) {
     const refAge = t - reference.time;
-    if (refAge < 2) display.reference = { step: reference.step, opacity: 0.9 * Math.min(1, (2 - refAge) / 0.5) };
+    if (refAge < REFERENCE_SECONDS) display.reference = { step: reference.step, fade: referenceFade(refAge) };
     else reference = null;
   }
 
-  if (playing !== !!display.current) {
-    playing = !!display.current;
-    document.body.classList.toggle('playing', playing);
-  }
+  // A note replaces the eyes at once.
+  if (display.current || !listening || !$('error').hidden) hideEyes();
+  else if (attention.eyesDue(t)) showEyes();
 
   drawStaff(ctx, layout, display);
   updateReadout(reading, opacity, tolerance);
-  updateMeter();
+  updateLevelLine();
   requestAnimationFrame(render);
 }
 
@@ -498,7 +583,6 @@ function updateReadout(reading: Reading | null, opacity: number, tolerance: numb
   if (text !== readoutText) {
     readoutText = text;
     $('reading').hidden = !show;
-    $('idle').hidden = !!show || hasError;
     if (show) {
       const inTune = isInTune(cents, tolerance);
       const status = $('status');
@@ -510,16 +594,17 @@ function updateReadout(reading: Reading | null, opacity: number, tolerance: numb
       $('hz-played').textContent = `${show.frequency.toFixed(1)} Hz`;
     }
   }
-  if (show) $('reading').style.opacity = String(Math.max(opacity, 0.25));
+  if (show) $('reading').style.opacity = String(opacity);
 }
 
-let meterWidth = -1;
-function updateMeter(): void {
+// The gray line on the noise filter: the live sound level, on the scale of the thumb.
+let levelShown = -1;
+function updateLevelLine(): void {
   const db = 20 * Math.log10(Math.max(level, 1e-6));
-  const width = Math.round(Math.min(Math.max((db + 60) / 60, 0), 1) * 100);
-  if (width !== meterWidth) {
-    meterWidth = width;
-    $('level').style.width = `${width}%`;
+  const x = Math.round(Math.min(Math.max((db - FILTER_MIN_DB) / (FILTER_MAX_DB - FILTER_MIN_DB), 0), 1) * 200) / 200;
+  if (x !== levelShown) {
+    levelShown = x;
+    $('filter-row').style.setProperty('--level', String(x));
   }
 }
 
