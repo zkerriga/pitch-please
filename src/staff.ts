@@ -50,7 +50,8 @@ export interface StaffDisplay {
   /** 0…1: a new key lights all the accidentals (see keyPulseFade). */
   keyPulse: number;
   /** The note being played, or null when nothing shows. */
-  current: { position: number; cents: number; targetStep: number; opacity: number } | null;
+  /** cents and inTune: the steady values of the readout (see src/readout.ts), so the color agrees with the status. */
+  current: { position: number; cents: number; inTune: boolean; targetStep: number; opacity: number } | null;
   /** Recent pitches. `time` is in seconds, on the same clock as `now`. */
   trace: { time: number; position: number; cents: number }[];
   now: number;
@@ -202,7 +203,7 @@ export function drawStaff(ctx: Ctx, layout: StaffLayout, display: StaffDisplay):
   }
 
   if (current) {
-    const color = tuningColor(current.cents, display.tolerance);
+    const color = tuningColor(current.inTune ? 0 : current.cents, display.tolerance);
     const y = L.y(current.position);
     ctx.globalAlpha = current.opacity;
 
@@ -219,7 +220,7 @@ export function drawStaff(ctx: Ctx, layout: StaffLayout, display: StaffDisplay):
     ctx.fill();
 
     // Chevron: the way to go, when outside the limit.
-    if (!isInTune(current.cents, display.tolerance)) {
+    if (!current.inTune) {
       const dir = current.cents < 0 ? -1 : 1; // −1: play higher, the chevron points up
       const tipY = y + dir * sp * 0.95;
       const a = 0.3 * sp;

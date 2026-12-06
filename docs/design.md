@@ -30,6 +30,11 @@ This file has only the rules that a static picture does not show.
 - Readout: it follows the note. In Idle, when no note shows, gray eyes appear instead of a text: they look left and right, blink twice, and fade out (4.4 s). A note replaces them at once
   - When: at the start of Idle, after 30 seconds, and after 60 seconds more. Then not again until the next Idle
   - Not in pauses while Playing, and not with an error
+- Readout numbers: calm, so nothing blinks
+  - A new note shows at once. Then the cents and the Hz change at most 5 times a second (every 0.2 s), and show the mean of that time. So vibrato and noise do not make the digits jump
+  - "In tune" has hysteresis: it starts when the cents are inside the limit, but it ends only when they go past the limit plus a margin. So a note at the edge does not blink between "in tune" and "too high"
+  - The status, the note color and the chevron use these calm values, so they always agree. The note position on the staff stays live
+  - A new note or a new precision level starts with no history
 - Fades: everything that ends fades out in 0.5 s
   - The note, its readout and its accidental fade as one: full for 0.1 s after the sound stops (so a bow change does not show), then out in 0.5 s. The accidental reaches its base when the note and the readout are gone
   - Reference tone: 90% while the finger holds it (at least 0.3 s), then out in 0.5 s. The sound stops in about 0.3 s
@@ -54,4 +59,5 @@ This file has only the rules that a static picture does not show.
 - Noise filter: the line and the thumb use the same scale, from −60 dBFS (left) to −20 dBFS (right). The default is in the middle (−40 dBFS)
 - Precision levels: Max ±5 cents, Good ±10 cents (the default), Ok ±20 cents
 - Color: green inside the limit. Outside the limit, from yellow to red, so a miss never looks green. Red at 35 cents past the limit
-- The status and its color follow the precision level. The cents and the Hz always show the true values
+- The status and its color follow the precision level. The cents and the Hz always show the true values (the mean of the last 0.2 s)
+- "In tune" margin: a quarter of the limit, at least 2 cents. Max: in at ±5¢, out past ±7¢. Good: in at ±10¢, out past ±13¢. Ok: in at ±20¢, out past ±25¢

@@ -6,7 +6,6 @@ import {
   StaffLayout,
   drawStaff,
   tuningColor,
-  isInTune,
   columnWidth,
   TRACE_SECONDS,
   TAP_LOWEST_STEP,
@@ -19,6 +18,7 @@ import {
   type StaffDisplay,
 } from './staff';
 import { Attention } from './attention';
+import { SteadyReading, type Shown } from './readout';
 import {
   openMicrophone,
   PitchListener,
@@ -111,6 +111,8 @@ function saveSettings(): void {
 let level = 0;
 let lastFrequency: number | null = null;
 let lastHeard = -Infinity;
+/** The readout values: calm, with hysteresis on "in tune". */
+const steady = new SteadyReading();
 let trace: { time: number; frequency: number }[] = [];
 /** The tapped note. `releasedAt`: when its tone starts to fade out, or null while the finger holds it. */
 let reference: { step: number; releasedAt: number | null } | null = null;
@@ -133,6 +135,12 @@ function onFrame(frame: PitchFrame): void {
     lastFrequency = frame.frequency;
     lastHeard = t;
     attention.sound(t);
+    const reading = settings.key.reading(frame.frequency);
+    if (reading) steady.push(
+        t,
+        { name: reading.target.fullName, target: reading.target.frequency, cents: reading.cents, frequency: frame.frequency },
+        settings.level.cents,
+      );
     trace.push({ time: t, frequency: frame.frequency });
   }
 }
@@ -584,10 +592,12 @@ function render(): void {
   let reading: Reading | null = null;
   if (opacity > 0 && lastFrequency) {
     reading = settings.key.reading(lastFrequency);
-    if (reading) {
-      display.current = { position: reading.position, cents: reading.cents, targetStep: reading.target.step, opacity };
+    const shown = steady.shown;
+    if (reading && shown) {
+      // The position is live. The color and the chevron follow the readout.
+      display.current = { position: reading.position, cents: shown.cents, inTune: shown.inTune, targetStep: reading.target.step, opacity };
     }
-  }
+  } else steady.clear();
 
   while (trace.length && t - trace[0].time > TRACE_SECONDS) trace.shift();
   for (const point of trace) {
@@ -607,27 +617,26 @@ function render(): void {
   else if (attention.eyesDue(t)) showEyes();
 
   drawStaff(ctx, layout, display);
-  updateReadout(reading, opacity, tolerance);
+  updateReadout(reading && steady.shown, opacity, tolerance);
   updateLevelLine();
   requestAnimationFrame(render);
 }
 
-function updateReadout(reading: Reading | null, opacity: number, tolerance: number): void {
+function updateReadout(shown: Shown | null, opacity: number, tolerance: number): void {
   const hasError = !$('error').hidden;
-  const show = reading && !hasError ? reading : null;
-  const cents = show ? Math.round(show.cents) : 0;
-  const text = show ? `${show.target.fullName}|${cents}|${show.frequency.toFixed(1)}` : hasError ? 'error' : 'idle';
+  const show = shown && !hasError ? shown : null;
+  const text = show ? `${show.name}|${show.cents}|${show.frequency.toFixed(1)}|${show.inTune}` : hasError ? 'error' : 'idle';
   if (text !== readoutText) {
     readoutText = text;
     $('reading').hidden = !show;
     if (show) {
-      const inTune = isInTune(cents, tolerance);
+      const { cents, inTune } = show;
       const status = $('status');
       status.textContent = inTune ? 'in tune' : cents < 0 ? 'too low' : 'too high';
       status.style.color = tuningColor(inTune ? 0 : cents, tolerance);
-      $('note').textContent = show.target.fullName;
+      $('note').textContent = show.name;
       $('cents').textContent = `${cents >= 0 ? '+' : '−'}${Math.abs(cents)}¢`;
-      $('hz-target').textContent = `${show.target.frequency.toFixed(1)} Hz`;
+      $('hz-target').textContent = `${show.target.toFixed(1)} Hz`;
       $('hz-played').textContent = `${show.frequency.toFixed(1)} Hz`;
     }
   }
