@@ -38,8 +38,7 @@ import {
   KEYS_FADE_SECONDS,
 } from './tokens';
 
-// TODO: put the link of the Tally feedback form here (see docs/specification.md).
-const FEEDBACK_URL = 'https://tally.so/r/TODO';
+const FEEDBACK_URL = 'https://tally.so/r/X5DoBj';
 const SOURCE_URL = 'https://github.com/zkerriga/pitch-please';
 
 function $<T extends HTMLElement = HTMLElement>(id: string): T {

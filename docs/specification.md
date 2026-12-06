@@ -124,7 +124,6 @@
 ## Todo's
 
 - Language support? English only for now
-- Create the Tally feedback form, and put its link in the info card
 - Experiment with a detection confidence for a new note: a short delay that the user does not notice, to avoid a wrong note for one moment
 - Watch during testing: a note halfway between two notes of the key (for example F in D major) can flicker between them (the name, the color, the chevron, and the lit accidental). Fix it (hysteresis on the target note) only if it happens often and it bothers
 

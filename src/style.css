@@ -575,8 +575,10 @@ button {
   justify-content: center;
   padding: 16px;
   background: rgba(0, 0, 0, 0.2);
-  backdrop-filter: blur(7px);
+  /* The prefixed line goes first: after the standard line, the build (Lightning CSS) keeps only the prefixed one,
+     and only Safari reads it. */
   -webkit-backdrop-filter: blur(7px);
+  backdrop-filter: blur(7px);
 }
 
 .card {
