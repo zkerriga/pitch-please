@@ -1,4 +1,4 @@
-// What the user does now: Idle, Playing, or Adjusting (see "States" in docs/design.md).
+// What the user does now: Idle, Playing, or Adjusting (see "Idleness states" in docs/design.md).
 // Pure logic with an explicit clock (seconds), so the timings can be tested. Tested in tests/attention.test.ts.
 
 /** Playing ends (back to Idle) after this long without a note. */

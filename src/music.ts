@@ -137,7 +137,10 @@ export const MAIN_KEYS: readonly MajorKey[] = [
   new MajorKey('B♭', -2),
 ];
 
-/** The second row of the key bar (SECOND_ROW in docs/styles.html). TODO: confirm the choice. */
+/**
+ * The second row of the key bar (SECOND_ROW in docs/styles.html). 11 keys in total: no D♭ major (5 flats, the same
+ * notes as C♯ major). It is rare in beginner violin music, and its relative minor (B♭ minor) is rare too.
+ */
 export const MORE_KEYS: readonly MajorKey[] = [
   new MajorKey('B', 5),
   new MajorKey('F♯', 6),

@@ -73,7 +73,7 @@
 ## Settings
 
 - The user can choose between multiple keys relevant for beginners (D Major is a default)
-- The user can adjust microphone sensitivity
+- The user can set a noise filter, so that room noise does not show as a note
 - The user can lower the precision level to get "in tune" feedback even tho the note is slightly off
 - The app remembers all settings between visits
 
@@ -83,6 +83,7 @@
 - The user is informed clearly when the microphone is blocked, missing, or busy
 - The user is asked again if their browser stops the microphone
 - The app does best effort to detect pitch correctly in violin range relevant for beginners: from G3 to D6
+- Outside the staff range (E3 to G6), the behavior is not defined. This is ok: the app is made for this range
 
 ## Staff
 
@@ -95,7 +96,7 @@
 
 - The app shows the played pitch as a note at its exact position on the staff
 - The target note is the nearest note of the selected key
-- The note color shows the error: green inside the limit of the precision level. A miss never looks green
+- The note color shows the error: green inside the limit of the precision level, from yellow to red outside it. A note that is clearly off never looks green
 - The app shows the direction of correction when the error is outside the limit
 - The note fades out after the sound stops
 - A trace shows the pitch of the last 3 seconds
@@ -125,6 +126,7 @@
 - Language support? English only for now
 - Create the Tally feedback form, and put its link in the info card
 - Experiment with a detection confidence for a new note: a short delay that the user does not notice, to avoid a wrong note for one moment
+- Watch during testing: a note halfway between two notes of the key (for example F in D major) can flicker between them (the name, the color, the chevron, and the lit accidental). Fix it (hysteresis on the target note) only if it happens often and it bothers
 
 ## Ideas (not planned)
 

@@ -259,7 +259,7 @@
         {
           title: 'Info: a card above a button in the bottom-right corner',
           decision:
-            'Short facts, "Send feedback", and "Source code". No settings here: sensitivity stays at the top, where it is easy to change.',
+            'Short facts, "Send feedback", and "Source code". No settings here: the noise filter stays at the top, where it is easy to change.',
           pictures: [
             ['s', 'round=5&pick=4', 'chosen', 'Popover', '<q>It feels consistent with how precision is chosen.</q> The note-names setting was replaced by a feedback link.'],
             ['s', 'round=5&pick=5', 'rejected', 'Bottom sheet', 'More room, but it covers the staff and works differently from the precision menu.'],
@@ -310,9 +310,9 @@
         'Readout: the note name ends just left of the center, the status starts just right of it. Nothing moves sideways when the text changes.',
         'Readout: a 2-line status ("too low" over "−12¢") instead of one line. The cents and the Hz change at most 5 times a second, and "in tune" has hysteresis, so nothing blinks.',
         'Readout: the target frequency is under the note name, the played frequency is under the status. No word "target": the position makes it clear.',
-        'Keys: all 12 major keys. The common 7 are in the first row. A chevron button opens a second row with the other 5 (up to 6 accidentals).',
+        'Keys: 11 major keys, up to 6 accidentals. The common 7 are in the first row. A chevron button opens a second row with B, F♯, E♭ and A♭. No D♭ major (the same notes as C♯ major): it is rare in beginner violin music.',
         'Trace: always on. No toggle.',
-        'Sensitivity: stays at the top, next to the level meter.',
+        'Noise filter (then called Sensitivity): stays at the top, under the keys.',
         'Rejected: low voice. To sing notes below the violin range (down to about D2), the detector would look down to 70 Hz (now 150 Hz), and the staff would show such a note an octave up with a gray "8" on its right. The readout would keep the true note. A test build worked, and the pitch stayed precise. Rejected: the detector needs 2x the CPU on every frame, mains hum (100/120 Hz) can show as phantom notes, some vowels still read an octave high, and it helps only a side use (singing a note to learn it).',
       ];
 

@@ -58,6 +58,6 @@ This file has only the rules that a static picture does not show.
 
 - Noise filter: the line and the thumb use the same scale, from −60 dBFS (left) to −20 dBFS (right). The default is in the middle (−40 dBFS)
 - Precision levels: Max ±5 cents, Good ±10 cents (the default), Ok ±20 cents
-- Color: green inside the limit. Outside the limit, from yellow to red, so a miss never looks green. Red at 35 cents past the limit
+- Color: green inside the limit, and in the "in tune" margin (below). Outside, from yellow to red. Red at 35 cents past the limit
 - The status and its color follow the precision level. The cents and the Hz always show the true values (the mean of the last 0.2 s)
 - "In tune" margin: a quarter of the limit, at least 2 cents. Max: in at ±5¢, out past ±7¢. Good: in at ±10¢, out past ±13¢. Ok: in at ±20¢, out past ±25¢

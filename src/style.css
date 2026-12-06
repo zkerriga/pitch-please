@@ -130,7 +130,7 @@ button {
   transform: rotate(180deg);
 }
 
-/* The second row of keys: the same panel, one row lower. It covers the Sensitivity row
+/* The second row of keys: the same panel, one row lower. It covers the Noise filter row
    and does not take space, so the staff does not change size. */
 .keys {
   position: relative;

@@ -11,7 +11,8 @@
     <meta name="apple-mobile-web-app-title" content="Pitch, Please!" />
     <title>Pitch, Please!</title>
     <link rel="icon" href="/icon.svg" type="image/svg+xml" />
-    <link rel="apple-touch-icon" href="/icon.svg" />
+    <!-- iOS cannot use an SVG here. The PNG is icon.svg at 180 × 180, square: iOS rounds the corners. Make it again when icon.svg changes. -->
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <!-- Before the boot, show only the background: in dev, the styles come from the script,
          and the controls get their keys and values from the script. main.ts adds .ready. -->

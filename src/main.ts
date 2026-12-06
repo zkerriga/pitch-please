@@ -68,8 +68,6 @@ interface Settings {
 interface SavedSettings {
   key?: string;
   filter?: number;
-  /** Before the noise filter: 1 = the most sensitive (the lowest gate). */
-  sensitivity?: number;
   level?: string;
 }
 
@@ -84,12 +82,7 @@ const saved: SavedSettings = (() => {
 
 const settings: Settings = {
   key: KEYS.find((k) => k.name === saved.key) ?? DEFAULT_KEY,
-  filter:
-    typeof saved.filter === 'number'
-      ? saved.filter
-      : typeof saved.sensitivity === 'number'
-        ? 1 - saved.sensitivity
-        : 0.5,
+  filter: typeof saved.filter === 'number' ? saved.filter : 0.5,
   level: LEVELS.find((l) => l.id === saved.level) ?? DEFAULT_LEVEL,
 };
 
@@ -118,7 +111,7 @@ let trace: { time: number; frequency: number }[] = [];
 let reference: { step: number; releasedAt: number | null } | null = null;
 let keyChosenAt = -Infinity;
 
-// Idle, Playing, or Adjusting (see "States" in docs/design.md).
+// Idle, Playing, or Adjusting (see "Idleness states" in docs/design.md).
 const attention = new Attention(now());
 /** True after listening started without an error. The eyes show only then. */
 let listening = false;
@@ -440,7 +433,8 @@ function buildControls(): void {
   addPopup($('info-button'), $('info'));
   $<HTMLAnchorElement>('feedback-link').href = FEEDBACK_URL;
   $<HTMLAnchorElement>('source-link').href = SOURCE_URL;
-  $('version').textContent = `v${version}`;
+  // 0.1.0 shows as v0.1. A patch release shows all 3 numbers.
+  $('version').textContent = `v${version.replace(/\.0$/, '')}`;
 
   $('start-button').addEventListener('click', () => void start());
   $('error').addEventListener('click', () => {
