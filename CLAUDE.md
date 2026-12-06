@@ -4,6 +4,7 @@
 - `docs/design.md`: design rules that a static picture does not show
 - `docs/styles.html`: the final design, in many situations. `docs/design-decisions.html`: the reasons
 - `preview/`: a dev tool that shows the real app in many devices
+- `experiments/`: dev tools from finished investigations, with their results. Not in the build
 
 ## Change the design
 

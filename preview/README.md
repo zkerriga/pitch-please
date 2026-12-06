@@ -9,7 +9,7 @@ The design itself is in [`docs/`](../docs/design.md).
 2. Open <http://localhost:5173/preview/devices.html>
 3. Click **Start all** to start the demo in every device
 
-The URL keeps the view, for example `devices.html?o=portrait`
+The URL keeps the view, for example `devices.html?o=landscape`
 
 ## Real size
 

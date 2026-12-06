@@ -6,6 +6,7 @@ on:
     paths-ignore:
       - "docs/**"
       - "preview/**"
+      - "experiments/**"
       - "README.md"
       - ".gitignore"
   workflow_dispatch:

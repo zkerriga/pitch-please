@@ -103,6 +103,10 @@
       .rejected iframe {
         opacity: 0.8;
       }
+      /* A logo: the icon at the figure width, with the 32 px and 16 px sizes under it. */
+      iframe.logo {
+        height: calc(428px * var(--s) + 46px);
+      }
       figcaption b {
         display: block;
         color: #e8e8e8;
@@ -125,10 +129,10 @@
   <body>
     <h1>Design decisions</h1>
     <p class="lead">
-      The staff and the controls of Pitch, Please!, decided in 5 rounds of mockups (December 2026). Each section shows
+      The staff and the controls of Pitch, Please!, decided in 6 rounds of mockups (December 2026). Each section shows
       the chosen option first, then the rejected ones. A quote is the reason the user gave. Without a quote, the note
-      explains the choice. The pictures come from <code>docs/design-rounds.html</code> (the rounds, frozen) and
-      <code>docs/styles.html</code> (the final design).
+      explains the choice. The pictures come from <code>docs/design-rounds.html</code> (rounds 1–5, frozen), <code>docs/design-round-6.html</code> (round 6, frozen),
+      <code>docs/logo-rounds.html</code> (the logo, frozen) and <code>docs/styles.html</code> (the final design).
     </p>
     <p class="lead">The decisions follow the design principles in <code>docs/specification.md</code>:</p>
     <ul class="principles">
@@ -141,7 +145,8 @@
     <div id="sections"></div>
 
     <script type="module">
-      // A picture: [file, query, tag, title, note]. file 's' = design-rounds.html, 'f' = styles.html (final).
+      // A picture: [file, query, tag, title, note]. file 's' = design-rounds.html, 'r6' = design-round-6.html, 'f' = styles.html (final),
+      // 'logo' = logo-rounds.html.
       const SECTIONS = [
         {
           title: 'Result',
@@ -254,10 +259,49 @@
         {
           title: 'Info: a card above a button in the bottom-right corner',
           decision:
-            'Short facts, "Send feedback", and "Source code". No settings here: sensitivity stays at the top, where it is easy to change.',
+            'Short facts, "Send feedback", and "Source code". No settings here: the noise filter stays at the top, where it is easy to change.',
           pictures: [
             ['s', 'round=5&pick=4', 'chosen', 'Popover', '<q>It feels consistent with how precision is chosen.</q> The note-names setting was replaced by a feedback link.'],
             ['s', 'round=5&pick=5', 'rejected', 'Bottom sheet', 'More room, but it covers the staff and works differently from the precision menu.'],
+          ],
+        },
+        {
+          title: 'Noise filter: one thin line, faint while you play',
+          decision:
+            'The sound level and the filter are one control. Gray is the sound, blue is what you choose: if the gray line does not reach the thumb, no note shows. The line is as thin as a staff line, because it is less important than the staff. While the user plays, it is faint. Round 6 is in <code>docs/design-round-6.html</code>.',
+          pictures: [
+            ['r6', 'pick=17&key=D', 'chosen', 'Quiet, one control', 'The user learns it by watching the gray line move. Here the violin is too quiet for the filter.'],
+            ['r6', 'pick=16&key=D', 'chosen', 'Faint while playing', 'The filter works, so it steps back, as the corner buttons.'],
+            ['r6', 'pick=0&key=D', 'rejected', 'Slider and meter (before)', 'The meter does not line up with anything, and it does not show how it is related to the slider.'],
+            ['r6', 'pick=4&key=D', 'rejected', 'Gate tick on the meter', '<q>Now I have a slider that also changes something on the right.</q>'],
+            ['r6', 'pick=8&key=D', 'rejected', 'One control, two colors', '<q>This dual-color setup is indeed confusing.</q> A bright blue line that moves takes attention.'],
+            ['r6', 'pick=11&key=D', 'rejected', 'One control, gray, full size', '<q>The microphone bar is bigger than the note staff, while it is less important.</q>'],
+          ],
+        },
+        {
+          title: 'States: Idle, Playing, Adjusting. The controls change together',
+          decision:
+            'While the user plays, all the controls step back, so the note, its name, "in tune" and the active accidental get the attention. Pauses up to 40 s are part of playing, so nothing flashes between notes. A touch on any control makes all of them clear for 10 s. Rejected: a timer for each control (mixed states look random), a 20 s hold only for the noise filter, 100% key signature for 3 s after a key tap (now a reference-tone pulse to 80%), and the "Play a note…" text (now gray eyes, in Idle only). The rules are in <code>docs/design.md</code>.',
+          pictures: [
+            ['f', 'pick=0', 'chosen', 'Idle', 'All controls clear. Gray eyes look around now and then.'],
+            ['f', 'pick=2', 'chosen', 'Playing', 'Controls at 25%, the key signature at 14%, the active accidental at 80%.'],
+            ['f', 'pick=22', 'chosen', 'Adjusting while playing', '<q>All button elements just highlighted together and fade together.</q>'],
+            ['f', 'pick=23', 'chosen', 'Pause between notes', 'Still Playing: no eyes, nothing comes back.'],
+          ],
+        },
+        {
+          title: 'Logo: a green note on a line, with its past behind it',
+          decision:
+            'The icon is seen small (16 px in a browser tab), so it has one big note and one line, and no small parts. The green note is in tune. The faded yellow and red copies behind it are its past, when it was too low: the same story as the trace. As in the app, the green note is the only bright thing. The logo is <code>public/icon.svg</code>. The 10 rounds are in <code>docs/logo-rounds.html</code> (frozen, only the different ideas).',
+          pictures: [
+            ['logo', 'pick=26', 'chosen', 'One line, the note and its past', '<q>It is the calmest and most to-the-point.</q>'],
+            ['logo', 'pick=0', 'rejected', 'The logo before', 'From the first design: a tilted note and an arrow on cream lines.'],
+            ['logo', 'pick=3', 'rejected', 'Comes into tune', 'Five lines make the note small: at 16 px it is only a dot.'],
+            ['logo', 'pick=8', 'rejected', 'A big yellow note, the ring and the hat', 'The ring is off the line. In the app, a target is always on a line or a space.'],
+            ['logo', 'pick=17', 'rejected', 'The ring on a line, two dots', 'Good, but the ring, the hat and the dots are many small parts for 16 px.'],
+            ['logo', 'pick=23', 'rejected', 'Two lines, a note cut by the edge', 'A very big note, but the cut makes it look like a half circle.'],
+            ['logo', 'pick=27', 'rejected', 'The past from the lower left, full colors', 'Clear, but louder than the app.'],
+            ['logo', 'pick=33', 'rejected', 'A kebab', 'Fun, but with no staff line it does not look like music notes.'],
           ],
         },
       ];
@@ -266,12 +310,13 @@
         'Readout: the note name ends just left of the center, the status starts just right of it. Nothing moves sideways when the text changes.',
         'Readout: a 2-line status ("too low" over "−12¢") instead of one line. The cents and the Hz change at most 5 times a second, and "in tune" has hysteresis, so nothing blinks.',
         'Readout: the target frequency is under the note name, the played frequency is under the status. No word "target": the position makes it clear.',
-        'Keys: all 12 major keys. The common 7 are in the first row. A chevron button opens a second row with the other 5 (up to 6 accidentals).',
+        'Keys: 11 major keys, up to 6 accidentals. The common 7 are in the first row. A chevron button opens a second row with B, F♯, E♭ and A♭. No D♭ major (the same notes as C♯ major): it is rare in beginner violin music.',
         'Trace: always on. No toggle.',
-        'Sensitivity: stays at the top, next to the level meter.',
+        'Noise filter (then called Sensitivity): stays at the top, under the keys.',
+        'Rejected: low voice. To sing notes below the violin range (down to about D2), the detector would look down to 70 Hz (now 150 Hz), and the staff would show such a note an octave up with a gray "8" on its right. The readout would keep the true note. A test build worked, and the pitch stayed precise. Rejected: the detector needs 2x the CPU on every frame, mains hum (100/120 Hz) can show as phantom notes, some vowels still read an octave high, and it helps only a side use (singing a note to learn it).',
       ];
 
-      const FILES = { s: 'design-rounds.html', f: 'styles.html' };
+      const FILES = { s: 'design-rounds.html', r6: 'design-round-6.html', f: 'styles.html', logo: 'logo-rounds.html' };
       const root = document.getElementById('sections');
       SECTIONS.forEach((section, n) => {
         const el = document.createElement('section');
@@ -281,14 +326,14 @@
             .map(([file, query, tag, title, note]) => {
               const params = new URLSearchParams(query);
               params.set('bare', '');
-              params.set('size', '0.42');
+              if (file !== 'logo') params.set('size', '0.42');
               if (file === 's') {
                 params.set('theme', 'dark');
                 if (!params.has('state')) params.set('state', 'playing');
                 if (!params.has('key')) params.set('key', 'D');
               }
               return `<figure class="${tag}">
-                <iframe src="${FILES[file]}?${params}" loading="lazy" scrolling="no" title="${title}"></iframe>
+                <iframe class="${file === 'logo' ? 'logo' : ''}" src="${FILES[file]}?${params}" loading="lazy" scrolling="no" title="${title}"></iframe>
                 <figcaption><span class="tag">${tag === 'chosen' ? 'CHOSEN' : 'REJECTED'}</span><b>${title}</b>${note}</figcaption>
               </figure>`;
             })
@@ -297,8 +342,8 @@
       });
       const text = document.createElement('section');
       text.className = 'text-only';
-      text.innerHTML = `<h2><small>${String(SECTIONS.length).padStart(2, '0')}</small>Earlier decisions, without pictures</h2>
-        <p class="decision">Made in an interactive mockup (<code>mockups/portrait.html</code>, now only in git history), before the staff rounds.</p>
+      text.innerHTML = `<h2><small>${String(SECTIONS.length).padStart(2, '0')}</small>Decisions without pictures</h2>
+        <p class="decision">Most were made in an interactive mockup (<code>mockups/portrait.html</code>, now only in git history), before the staff rounds. The last ones came later.</p>
         <ul>${TEXT_ONLY.map((t) => `<li>${t}</li>`).join('')}</ul>`;
       root.append(text);
     </script>

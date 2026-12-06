@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Logo rounds</title>
+    <!--
+      LOGO ROUNDS, FROZEN (December 2026). The options for public/icon.svg (the favicon, the home-screen icon and the PWA icon).
+      10 rounds made 36 options. Only the different ideas are kept here, with their numbers from the rounds.
+      Option 26 was chosen and is now public/icon.svg. The reasons are in design-decisions.html.
+      Do not change this page: design-decisions.html shows its icons by their number (?bare&pick=<n>).
+      Each option is one SVG (viewBox 512), shown at the real sizes: 180 (home screen), 64, 32 and 16 (browser tab).
+      ?bare&pick=<n> shows only option n: the icon at the full width, with the 32 px and 16 px sizes under it.
+    -->
+    <style>
+      :root {
+        font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+        color-scheme: dark;
+      }
+      body {
+        margin: 0;
+        padding: 16px 24px 40px;
+        background: #0d0d0f;
+        color: #e8e8e8;
+      }
+      body.bare {
+        padding: 0;
+        background: transparent;
+        overflow: hidden;
+      }
+      h1 {
+        font-size: 20px;
+        margin: 0 0 4px;
+      }
+      p.lead {
+        color: #9a9a9a;
+        font-size: 14px;
+        margin: 0 0 20px;
+        max-width: 70ch;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
+        gap: 20px;
+      }
+      figure {
+        margin: 0;
+        padding: 16px;
+        background: #17171a;
+        border-radius: 14px;
+      }
+      .sizes {
+        display: flex;
+        align-items: flex-end;
+        gap: 14px;
+      }
+      .sizes img {
+        display: block;
+      }
+      .tabs {
+        display: flex;
+        gap: 8px;
+        margin-top: 14px;
+      }
+      .tab {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        padding: 6px 10px;
+        border-radius: 8px;
+        font-size: 12px;
+      }
+      .tab.dark {
+        background: #2b2b2e;
+        color: #ddd;
+      }
+      .tab.light {
+        background: #e9e9ec;
+        color: #222;
+      }
+      .home {
+        margin-top: 10px;
+        display: flex;
+        gap: 12px;
+        padding: 12px;
+        border-radius: 10px;
+        background: linear-gradient(135deg, #5b7fa8, #c9a27a);
+      }
+      .home img {
+        border-radius: 13px;
+      }
+      figcaption {
+        margin-top: 12px;
+        font-size: 13px;
+        color: #b8b8b8;
+        line-height: 1.45;
+      }
+      figcaption b {
+        color: #fff;
+        font-size: 14px;
+      }
+      .bare-icon img {
+        display: block;
+        width: 100%;
+        height: auto;
+      }
+      .bare-icon .small {
+        display: flex;
+        align-items: flex-end;
+        gap: 12px;
+        margin-top: 12px;
+      }
+
+    </style>
+  </head>
+  <body>
+    <h1>Logo rounds</h1>
+    <p class="lead">
+      Frozen. 10 rounds made 36 options. These are the different ideas, with their numbers from the rounds. Option 26 is now the
+      logo (<code>public/icon.svg</code>). The reasons are in <code>design-decisions.html</code>.
+    </p>
+    <div class="grid" id="grid"></div>
+
+    <script>
+      const OPTIONS = [
+        {
+          "n": 0,
+          "title": "The logo before",
+          "note": "The first design: a tilted oval, an arrow, and cream lines at full strength. The app does not look like this now.",
+          "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 512 512\">\n  <rect width=\"512\" height=\"512\" rx=\"112\" fill=\"#1c1c1e\"/>\n  <g stroke=\"#fcfaf2\" stroke-width=\"12\">\n    <path d=\"M72 156H440M72 212H440M72 268H440M72 324H440M72 380H440\"/>\n  </g>\n  <ellipse cx=\"300\" cy=\"240\" rx=\"50\" ry=\"35\" transform=\"rotate(-20 300 240)\" fill=\"#2fb84a\"/>\n  <path d=\"M380 270V200M354 226l26-26 26 26\" fill=\"none\" stroke=\"#2fb84a\" stroke-width=\"14\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>\n</svg>"
+        },
+        {
+          "n": 3,
+          "title": "Comes into tune",
+          "note": "Five hairlines. The trace starts low and yellow, and goes up to the line, where the note is green. It tells the story of the app, but at 16 px the note is only a dot.",
+          "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 512 512\">\n  <clipPath id=\"c\"><rect width=\"512\" height=\"512\" rx=\"112\"/></clipPath>\n  <rect width=\"512\" height=\"512\" rx=\"112\" fill=\"#1c1c1e\"/>\n  <path d=\"M0 400H512M0 328H512M0 256H512M0 184H512M0 112H512\" clip-path=\"url(#c)\" stroke=\"rgb(242, 242, 242)\" stroke-opacity=\"0.42\" stroke-width=\"8\"/>\n  <circle clip-path=\"url(#c)\" cx=\"116.8\" cy=\"286.2\" r=\"9.4\" fill=\"#d66715\" fill-opacity=\"0.23800000000000002\"/>\n  <circle clip-path=\"url(#c)\" cx=\"156.4\" cy=\"275.4\" r=\"9.4\" fill=\"#d28615\" fill-opacity=\"0.494\"/>\n  <circle clip-path=\"url(#c)\" cx=\"196\" cy=\"266.9\" r=\"9.4\" fill=\"#cfa315\" fill-opacity=\"0.6940000000000001\"/>\n  <circle clip-path=\"url(#c)\" cx=\"235.6\" cy=\"260.8\" r=\"9.4\" fill=\"#ccc014\" fill-opacity=\"0.836\"/>\n  <circle clip-path=\"url(#c)\" cx=\"275.2\" cy=\"257.2\" r=\"9.4\" fill=\"#16b812\" fill-opacity=\"0.922\"/>\n  <ellipse clip-path=\"url(#c)\" cx=\"340\" cy=\"256\" rx=\"40.3\" ry=\"31.7\" fill=\"#16b812\"/>\n</svg>"
+        },
+        {
+          "n": 8,
+          "title": "A big yellow note, the ring and the hat",
+          "note": "A big yellow note on a line. The target ring is a bit above it, off the line. The chevron is above the ring, like a hat.",
+          "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 512 512\">\n  <clipPath id=\"c\"><rect width=\"512\" height=\"512\" rx=\"112\"/></clipPath>\n  <rect width=\"512\" height=\"512\" rx=\"112\" fill=\"#1c1c1e\"/>\n  <path d=\"M0 304.4H512M0 524.4H512\" clip-path=\"url(#c)\" stroke=\"rgb(242, 242, 242)\" stroke-opacity=\"0.42\" stroke-width=\"24.2\"/>\n  <ellipse clip-path=\"url(#c)\" cx=\"256\" cy=\"238.4\" rx=\"123.2\" ry=\"96.8\" fill=\"none\" stroke=\"rgb(242, 242, 242)\" stroke-opacity=\"0.45\" stroke-width=\"15.4\"/>\n  <ellipse clip-path=\"url(#c)\" cx=\"256\" cy=\"304.4\" rx=\"123.2\" ry=\"96.8\" fill=\"#cead15\"/>\n  <path clip-path=\"url(#c)\" d=\"M190 157L256 110.8L322 157\" fill=\"none\" stroke=\"#cead15\" stroke-width=\"22\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>\n</svg>"
+        },
+        {
+          "n": 17,
+          "title": "The ring on a line, two dots",
+          "note": "The ring is on a line. The yellow note is a bit below it, with the hat above. Two trace dots come up from the left.",
+          "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 512 512\">\n  <clipPath id=\"c\"><rect width=\"512\" height=\"512\" rx=\"112\"/></clipPath>\n  <rect width=\"512\" height=\"512\" rx=\"112\" fill=\"#1c1c1e\"/>\n  <path d=\"M0 235H512M0 445H512\" clip-path=\"url(#c)\" stroke=\"rgb(242, 242, 242)\" stroke-opacity=\"0.55\" stroke-width=\"23.1\"/>\n  <circle clip-path=\"url(#c)\" cx=\"100.1\" cy=\"329.5\" r=\"23.1\" fill=\"#d37b15\" fill-opacity=\"0.523\"/>\n  <circle clip-path=\"url(#c)\" cx=\"177.8\" cy=\"298\" r=\"23.1\" fill=\"#d19415\" fill-opacity=\"0.843\"/>\n  <ellipse clip-path=\"url(#c)\" cx=\"350\" cy=\"235\" rx=\"117.6\" ry=\"92.4\" fill=\"none\" stroke=\"rgb(242, 242, 242)\" stroke-opacity=\"0.6\" stroke-width=\"16.8\"/>\n  <ellipse clip-path=\"url(#c)\" cx=\"350\" cy=\"266.5\" rx=\"117.6\" ry=\"92.4\" fill=\"#cead15\"/>\n  <path clip-path=\"url(#c)\" d=\"M287 111.1L350 67L413 111.1\" fill=\"none\" stroke=\"#cead15\" stroke-width=\"23.1\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>\n</svg>"
+        },
+        {
+          "n": 23,
+          "title": "Two lines, a note cut by the edge",
+          "note": "Two centered lines. The target is in the space between them. The note is very big, and the right edge cuts about a fifth of it.",
+          "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 512 512\">\n  <clipPath id=\"c\"><rect width=\"512\" height=\"512\" rx=\"112\"/></clipPath>\n  <rect width=\"512\" height=\"512\" rx=\"112\" fill=\"#1c1c1e\"/>\n  <path d=\"M0 121H512M0 391H512\" clip-path=\"url(#c)\" stroke=\"#929293\" stroke-width=\"29.7\"/>\n  <circle clip-path=\"url(#c)\" cx=\"103.7\" cy=\"337\" r=\"29.7\" fill=\"#d37b15\" fill-opacity=\"0.523\"/>\n  <circle clip-path=\"url(#c)\" cx=\"203.6\" cy=\"316.8\" r=\"29.7\" fill=\"#d19415\" fill-opacity=\"0.843\"/>\n  <ellipse clip-path=\"url(#c)\" cx=\"425\" cy=\"256\" rx=\"151.2\" ry=\"118.8\" fill=\"none\" stroke=\"#929293\" stroke-width=\"21.6\"/>\n  <ellipse clip-path=\"url(#c)\" cx=\"425\" cy=\"296.5\" rx=\"151.2\" ry=\"118.8\" fill=\"#cead15\"/>\n  <path clip-path=\"url(#c)\" d=\"M357.5 84.6L425 37.3L492.5 84.6\" fill=\"none\" stroke=\"#cead15\" stroke-width=\"29.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>\n</svg>"
+        },
+        {
+          "n": 26,
+          "title": "One line, the note and its past",
+          "note": "One staff line, a bit above the center. A green note sits on it. Behind it, a yellow and a red copy, each a quarter space lower, are its past. They fade with age (60% and 35%), as the trace dots do.",
+          "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 512 512\">\n  <clipPath id=\"c\"><rect width=\"512\" height=\"512\" rx=\"112\"/></clipPath>\n  <rect width=\"512\" height=\"512\" rx=\"112\" fill=\"#1c1c1e\"/>\n  <g clip-path=\"url(#c)\">\n    <path d=\"M0 193.5H512\" stroke=\"#929293\" stroke-width=\"20\"/>\n    <ellipse cx=\"290\" cy=\"318.5\" rx=\"140\" ry=\"110\" fill=\"#601a1b\"/>\n    <ellipse cx=\"290\" cy=\"256\" rx=\"140\" ry=\"110\" fill=\"#877319\"/>\n    <ellipse cx=\"290\" cy=\"193.5\" rx=\"140\" ry=\"110\" fill=\"#16b812\"/>\n  </g>\n</svg>"
+        },
+        {
+          "n": 27,
+          "title": "The past from the lower left, full colors",
+          "note": "The same idea in full colors. Each copy is also a bit to the left, so the copies show the way the note came.",
+          "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 512 512\">\n  <clipPath id=\"c\"><rect width=\"512\" height=\"512\" rx=\"112\"/></clipPath>\n  <rect width=\"512\" height=\"512\" rx=\"112\" fill=\"#1c1c1e\"/>\n  <g clip-path=\"url(#c)\">\n    <path d=\"M0 196H512\" stroke=\"#929293\" stroke-width=\"19.2\"/>\n    <ellipse cx=\"204\" cy=\"316\" rx=\"134.4\" ry=\"105.6\" fill=\"#de1616\"/>\n    <ellipse cx=\"252\" cy=\"256\" rx=\"134.4\" ry=\"105.6\" fill=\"#cead15\"/>\n    <ellipse cx=\"300\" cy=\"196\" rx=\"134.4\" ry=\"105.6\" fill=\"#16b812\"/>\n  </g>\n</svg>"
+        },
+        {
+          "n": 33,
+          "title": "A kebab",
+          "note": "For fun. No staff line: a slanted stick goes through the three notes. The copies hide it, and it comes out of the center of the green note.",
+          "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 512 512\">\n  <clipPath id=\"c\"><rect width=\"512\" height=\"512\" rx=\"112\"/></clipPath>\n  <rect width=\"512\" height=\"512\" rx=\"112\" fill=\"#1c1c1e\"/>\n  <g clip-path=\"url(#c)\">\n    <path d=\"M292.5 190L-207.3 814.7L-192.3 826.7L307.5 202Z\" fill=\"#929293\"/>\n    <ellipse cx=\"204\" cy=\"316\" rx=\"134.4\" ry=\"105.6\" fill=\"#601a1b\"/>\n    <ellipse cx=\"252\" cy=\"256\" rx=\"134.4\" ry=\"105.6\" fill=\"#877319\"/>\n    <ellipse cx=\"300\" cy=\"196\" rx=\"134.4\" ry=\"105.6\" fill=\"#16b812\"/>\n    <path d=\"M792.3 -434.7L292.5 190L307.5 202L807.3 -422.7Z\" fill=\"#929293\"/>\n  </g>\n</svg>"
+        }
+      ];
+
+      const url = (svg) => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+      const params = new URLSearchParams(location.search);
+      if (params.has('bare')) {
+        document.body.className = 'bare';
+        document.body.innerHTML = '';
+        const o = OPTIONS.find((x) => x.n === Number(params.get('pick'))) ?? OPTIONS[0];
+        const u = url(o.svg);
+        const el = document.createElement('div');
+        el.className = 'bare-icon';
+        el.innerHTML = `<img src="${u}" alt=""><div class="small"><img src="${u}" style="width: 32px; height: 32px" alt=""><img src="${u}" style="width: 16px; height: 16px" alt=""></div>`;
+        document.body.append(el);
+      } else {
+        const grid = document.getElementById('grid');
+        for (const o of OPTIONS) {
+          const u = url(o.svg);
+          const fig = document.createElement('figure');
+          fig.innerHTML = `
+            <div class="sizes">
+              <img src="${u}" width="180" height="180" alt="">
+              <img src="${u}" width="64" height="64" alt="">
+              <img src="${u}" width="32" height="32" alt="">
+              <img src="${u}" width="16" height="16" alt="">
+            </div>
+            <div class="tabs">
+              <span class="tab dark"><img src="${u}" width="16" height="16" alt="">Pitch, Please!</span>
+              <span class="tab light"><img src="${u}" width="16" height="16" alt="">Pitch, Please!</span>
+            </div>
+            <div class="home"><img src="${u}" width="60" height="60" alt=""><img src="${u}" width="44" height="44" alt=""></div>
+            <figcaption><b>${o.n}. ${o.title}</b><br>${o.note}</figcaption>`;
+          grid.append(fig);
+        }
+      }
+    </script>
+  </body>
+</html>

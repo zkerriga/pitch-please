@@ -314,7 +314,7 @@
       const state = {
         m: params.get('m') ?? MOCKUPS[0].file,
         mode: params.get('mode') ?? 'browser',
-        o: params.get('o') ?? 'landscape',
+        o: params.get('o') ?? 'portrait',
         theme: params.get('theme') ?? 'system',
         guides: params.get('guides') ?? 'off',
       };
@@ -323,7 +323,7 @@
         const p = new URLSearchParams();
         p.set('m', state.m);
         if (state.mode !== 'browser') p.set('mode', state.mode);
-        if (state.o !== 'landscape') p.set('o', state.o);
+        if (state.o !== 'portrait') p.set('o', state.o);
         if (state.theme !== 'system') p.set('theme', state.theme);
         if (state.guides !== 'off') p.set('guides', state.guides);
         history.replaceState(null, '', `?${p.toString().replace(/%2F/g, '/').replace(/%3F/g, '?')}`);

@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark" />
+    <title>Sound test</title>
+    <style>
+      body {
+        margin: 0;
+        padding: 16px;
+        background: #1c1c1e;
+        color: #f2f2f2;
+        font:
+          15px/1.4 system-ui,
+          sans-serif;
+      }
+      h1 {
+        font-size: 20px;
+        margin: 0 0 12px;
+      }
+      fieldset {
+        border: 1px solid #3a3a3c;
+        border-radius: 10px;
+        margin: 0 0 12px;
+        padding: 8px 12px;
+      }
+      legend {
+        color: #9a9a9a;
+        font-size: 13px;
+      }
+      label {
+        display: block;
+        padding: 6px 0;
+      }
+      button {
+        display: block;
+        width: 100%;
+        margin: 0 0 12px;
+        padding: 16px;
+        border: 0;
+        border-radius: 12px;
+        background: #0a84ff;
+        color: #fff;
+        font:
+          600 20px system-ui,
+          sans-serif;
+      }
+      button.on {
+        background: #ff453a;
+      }
+      pre {
+        margin: 0;
+        padding: 8px 12px;
+        border-radius: 10px;
+        background: #2c2c2e;
+        font-size: 13px;
+        white-space: pre-wrap;
+      }
+      a {
+        color: #0a84ff;
+      }
+      .error {
+        color: #ff453a;
+        font-weight: 600;
+      }
+      #jumps {
+        margin: 0 0 8px;
+        color: #9a9a9a;
+      }
+      .big {
+        font-size: 28px;
+        font-weight: 700;
+      }
+    </style>
+    <script type="module" src="./sound-test.ts"></script>
+  </head>
+  <body>
+    <h1>Sound test</h1>
+    <!-- autocomplete="off": Firefox does not restore the old choices on a reload. -->
+    <form id="options" autocomplete="off">
+      <fieldset>
+        <legend>Audio graph</legend>
+        <label><input type="radio" name="mode" value="osc" checked /> 1. Oscillator only (no worklet)</label>
+        <label><input type="radio" name="mode" value="osc-worklet" /> 2. Oscillator + a silent worklet</label>
+        <label><input type="radio" name="mode" value="synth" /> 3. The app synth (tone worklet)</label>
+        <label
+          ><input type="radio" name="mode" value="file" /> 4. The same tone as a WAV file (&lt;audio&gt;, no Web
+          Audio)</label
+        >
+      </fieldset>
+      <fieldset>
+        <legend>Latency hint</legend>
+        <label><input type="radio" name="latency" value="interactive" /> interactive</label>
+        <label><input type="radio" name="latency" value="balanced" checked /> balanced (the app)</label>
+        <label><input type="radio" name="latency" value="playback" /> playback</label>
+      </fieldset>
+      <fieldset>
+        <legend>Main thread</legend>
+        <label><input type="checkbox" id="busy" /> Busy: 12 ms of work in every frame</label>
+      </fieldset>
+    </form>
+    <button type="button" id="toggle">Start tone</button>
+    <p class="error" id="error" hidden></p>
+    <div class="big" id="underruns">Underruns: –</div>
+    <div id="jumps">Clock jumps (estimate): –</div>
+    <pre id="stats"></pre>
+    <p>
+      To play the tone in a native app:
+      <a id="download" download="tone-440hz.wav">download the WAV file</a> (30 s), then open it in the Files app.
+    </p>
+  </body>
+</html>

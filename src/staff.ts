@@ -1,29 +1,97 @@
 // Draws the treble staff, the played note, the trace, and the reference note on a 2D canvas.
+// The look is in docs/styles.html. The rules that a picture does not show are in docs/design.md.
 import type { MajorKey } from './music';
 
 export const TRACE_SECONDS = 3;
-export const LOWEST_STEP = 23; // E3
-export const HIGHEST_STEP = 46; // G6
-const CENTER_STEP = (LOWEST_STEP + HIGHEST_STEP) / 2;
+export const LOWEST_STEP = 23; // E3: the lowest step that the staff shows
+export const HIGHEST_STEP = 46; // G6: the highest step that the staff shows
+export const TAP_LOWEST_STEP = 25; // G3: the lowest reference tone
+export const TAP_HIGHEST_STEP = 43; // D6: the highest reference tone
+/** On a wide screen, the app column is at most this many line spaces wide, centered. */
+export const COLUMN_SP = 13;
 
-const PAPER = 'rgb(252, 250, 242)';
-const INK = 'rgb(26, 26, 26)';
-const REFERENCE = 'rgb(0, 122, 255)';
+const CENTER_STEP = (LOWEST_STEP + HIGHEST_STEP) / 2;
+/** The staff height, in line spaces. */
+const RANGE = (HIGHEST_STEP - LOWEST_STEP) / 2 + 1;
+// Horizontal units: one unit is one line space at the narrowest. A wider screen stretches the line space up to MAX_STRETCH.
+const MAX_STRETCH = 1.6;
+const EDGE = 0.4;
+const LEDGER = 1.05;
+const REF_GAP = 3.0;
+const UNITS = EDGE + 0.7 + 3 * 0.85 + 0.45 + 2.2 + LEDGER + REF_GAP + LEDGER + EDGE;
+
+const SIG_STEP = 0.4; // distance between key-signature accidentals, in line spaces
+const SIG_SIZE = 0.48; // accidental size, in line spaces
+/** Key signature: the base opacity in Idle. */
+export const SIG_IDLE = 0.6;
+/** Key signature: the base opacity while Playing. */
+export const SIG_FAINT = 0.14;
+/** Key signature: an accidental that a note matches (the played note, a reference tone, or a new key). */
+export const SIG_LIT = 0.8;
+/** Everything that ends fades out in this time: the note (with its readout and accidental) and the reference tone. */
+export const FADE_SECONDS = 0.5;
+/** After the sound stops, the note stays full this long, so a short gap (a bow change) does not show. */
+export const NOTE_HOLD_SECONDS = 0.1;
+/** A new key lights the key signature for 2 s. The last FADE_SECONDS fade out. */
+export const KEY_PULSE_SECONDS = 2;
+const REFERENCE_OPACITY = 0.9;
+const TRACE_SPEED = 1.5; // line spaces per second
+
+const FG = 'rgba(242, 242, 242, ';
+const fg = (alpha: number) => `${FG}${alpha})`;
+const ACCENT = '#0a84ff';
 
 export interface StaffDisplay {
   key: MajorKey;
-  /** The note being played, or null when nothing is heard. */
-  current: { position: number; cents: number; targetStep: number; opacity: number } | null;
-  /** Recent pitches. `age` is in seconds. */
-  trace: { age: number; position: number; cents: number }[];
-  /** The tapped reference note. */
-  reference: { step: number; opacity: number } | null;
+  /** The precision level: the limit in cents. */
+  tolerance: number;
+  /** The base opacity of the key signature: from SIG_IDLE (Idle) to SIG_FAINT (Playing). */
+  signature: number;
+  /** 0…1: a new key lights all the accidentals (see keyPulseFade). */
+  keyPulse: number;
+  /** The note being played, or null when nothing shows. */
+  /** cents and inTune: the steady values of the readout (see src/readout.ts), so the color agrees with the status. */
+  current: { position: number; cents: number; inTune: boolean; targetStep: number; opacity: number } | null;
+  /** Recent pitches. `time` is in seconds, on the same clock as `now`. */
+  trace: { time: number; position: number; cents: number }[];
+  now: number;
+  /** The tapped reference note. `fade`: 0…1, see referenceFade. */
+  reference: { step: number; fade: number } | null;
 }
 
 type Ctx = CanvasRenderingContext2D;
 
+/** A new key: 1 until the last FADE_SECONDS, then down to 0 at KEY_PULSE_SECONDS. */
+export function keyPulseFade(age: number): number {
+  if (age < 0 || age >= KEY_PULSE_SECONDS) return 0;
+  return Math.min(1, (KEY_PULSE_SECONDS - age) / FADE_SECONDS);
+}
+
+/** The reference note, `released` seconds after its tone ends (negative: it still sounds): 1, then down to 0. */
+export function referenceFade(released: number): number {
+  if (released <= 0) return 1;
+  return Math.max(0, 1 - released / FADE_SECONDS);
+}
+
+/** The played note, its readout and its accidental, `silence` seconds after the sound stopped: 1, then down to 0. */
+export function noteFade(silence: number): number {
+  return Math.min(1, Math.max(0, 1 - (silence - NOTE_HOLD_SECONDS) / FADE_SECONDS));
+}
+
+/** An accidental: from the base opacity up to SIG_LIT, as much as a matching note is visible (0…1). */
+export function signatureOpacity(base: number, lit: number): number {
+  return base + (SIG_LIT - base) * lit;
+}
+
+/** The width of the app column for a given staff height, in CSS px. */
+export function columnWidth(staffHeight: number): number {
+  return Math.round((COLUMN_SP * staffHeight) / RANGE);
+}
+
 /** Geometry of the staff inside a canvas of the given CSS size. */
 export class StaffLayout {
+  /** Horizontal unit. */
+  readonly unit: number;
   /** Distance between two staff lines. */
   readonly spacing: number;
   readonly left: number;
@@ -35,12 +103,13 @@ export class StaffLayout {
     readonly width: number,
     readonly height: number,
   ) {
-    // Narrow screens limit the spacing by the width.
-    this.spacing = Math.min(height / ((HIGHEST_STEP - LOWEST_STEP) / 2 + 2), width / 22);
-    this.left = this.spacing * 0.8;
-    this.right = width - this.spacing * 0.8;
-    this.noteX = this.left + (this.right - this.left) * 0.68;
-    this.referenceX = this.noteX + this.spacing * 4;
+    this.unit = Math.min(height / RANGE, width / UNITS);
+    this.spacing = Math.min(height / RANGE, this.unit * MAX_STRETCH);
+    this.left = EDGE * this.unit;
+    this.right = width - EDGE * this.unit;
+    this.noteX = this.right - (LEDGER + REF_GAP) * this.unit;
+    // The tapped note: midway between the played note and the screen edge.
+    this.referenceX = (this.noteX + width) / 2;
   }
 
   y(step: number): number {
@@ -52,109 +121,168 @@ export class StaffLayout {
   }
 }
 
-/** Green when in tune, through yellow, to red at 45+ cents off. */
-export function tuningColor(cents: number): string {
-  const t = Math.min(Math.max((Math.abs(cents) - 5) / 40, 0), 1);
-  return hsv(0.33 * (1 - t), 0.9, 0.72 + 0.15 * t);
-}
-
-function hsv(h: number, s: number, v: number): string {
+/**
+ * Green inside the limit. Outside the limit, from yellow to red, so a miss never looks green.
+ * Red at 35 cents past the limit. The cents are rounded, as in the readout.
+ */
+export function tuningColor(cents: number, tolerance: number, alpha = 1): string {
+  const off = Math.abs(Math.round(cents)) - tolerance;
+  const t = off <= 0 ? 0 : Math.min(0.5 + (0.5 * off) / 35, 1);
+  const h = 0.33 * (1 - t);
+  const s = 0.9;
+  const v = 0.72 + 0.15 * t;
   const f = (n: number) => {
     const k = (n + h * 6) % 6;
     return Math.round(255 * (v - v * s * Math.max(0, Math.min(k, 4 - k, 1))));
   };
-  return `rgb(${f(5)}, ${f(3)}, ${f(1)})`;
+  return `rgba(${f(5)}, ${f(3)}, ${f(1)}, ${alpha})`;
+}
+
+export function isInTune(cents: number, tolerance: number): boolean {
+  return Math.abs(Math.round(cents)) <= tolerance;
 }
 
 export function drawStaff(ctx: Ctx, layout: StaffLayout, display: StaffDisplay): void {
-  const sp = layout.spacing;
-  ctx.save();
-  ctx.lineCap = 'butt';
-  ctx.fillStyle = PAPER;
-  ctx.fillRect(0, 0, layout.width, layout.height);
-
-  // Faint helper lines: two ledger-line positions below and above the staff.
-  ctx.strokeStyle = 'rgba(26, 26, 26, 0.13)';
-  ctx.lineWidth = Math.max(1, sp * 0.06);
-  ctx.setLineDash([sp * 0.5, sp * 0.35]);
-  for (const step of [26, 28, 40, 42]) line(ctx, layout.left, layout.y(step), layout.right, layout.y(step));
-  ctx.setLineDash([]);
-
-  // Staff lines.
-  ctx.strokeStyle = INK;
-  ctx.lineWidth = Math.max(1, sp * 0.07);
-  for (let step = 30; step <= 38; step += 2) line(ctx, layout.left, layout.y(step), layout.right, layout.y(step));
-
-  // Treble clef: the curl wraps the G line (step 32).
-  drawClef(ctx, layout.left + sp * 1.9, layout.y(32), sp);
-
-  // Key signature.
+  const L = layout;
+  const sp = L.spacing;
   const symbols = display.key.signatureSymbols;
-  symbols.forEach((symbol, i) => {
-    const x = layout.left + sp * 4.6 + i * sp * 0.95;
-    const y = layout.y(symbol.step);
-    if (symbol.accidental > 0) drawSharp(ctx, x, y, sp);
-    else drawFlat(ctx, x, y, sp);
-  });
+  ctx.save();
+  ctx.clearRect(0, 0, L.width, L.height);
 
-  // Pitch trace: where the note was during the last seconds.
-  const pixelsPerSecond = sp * 5;
-  const traceStart = layout.left + sp * (5.5 + 0.95 * symbols.length);
-  const r = sp * 0.13;
-  for (const point of display.trace) {
-    const x = layout.noteX - point.age * pixelsPerSecond;
-    if (x <= traceStart) continue;
-    ctx.globalAlpha = 0.55 * Math.max(0, 1 - point.age / TRACE_SECONDS);
-    ctx.fillStyle = tuningColor(point.cents);
+  // Helper lines at the ledger-line positions: dotted.
+  ctx.strokeStyle = fg(0.25);
+  ctx.lineWidth = 2;
+  ctx.lineCap = 'round';
+  ctx.setLineDash([0, 9]);
+  for (const s of [26, 28, 40, 42]) line(ctx, L.left, L.y(s), L.right, L.y(s));
+  ctx.setLineDash([]);
+  ctx.lineCap = 'butt';
+  if (display.reference) clearDots(ctx, L, L.referenceX, display.reference.step, REFERENCE_OPACITY * display.reference.fade);
+  if (display.current) clearDots(ctx, L, L.noteX, display.current.targetStep, display.current.opacity);
+
+  // Staff lines: hairlines.
+  ctx.strokeStyle = fg(0.42);
+  ctx.lineWidth = 1.5;
+  for (let s = 30; s <= 38; s += 2) line(ctx, L.left, L.y(s), L.right, L.y(s));
+
+  // Trace, under the key signature.
+  for (const b of beads(L, display, sigEnd(L, symbols.length))) {
+    ctx.globalAlpha = b.alpha;
+    ctx.fillStyle = b.color;
     ctx.beginPath();
-    ctx.arc(x, layout.y(point.position), r, 0, 2 * Math.PI);
+    ctx.arc(b.x, b.y, b.r, 0, 2 * Math.PI);
     ctx.fill();
   }
   ctx.globalAlpha = 1;
 
-  // Reference tone (tapped note).
+  // Key signature. Each accidental is one path, so the crossings are not darker.
+  // An accidental lights up when a note matches it (in any octave): the played note, the reference tone, or a new key.
+  const current = display.current;
   const reference = display.reference;
+  const matches = (symbol: { step: number }, step: number) => symbol.step % 7 === step % 7;
+  symbols.forEach((symbol, i) => {
+    const lit = Math.max(
+      display.keyPulse,
+      current && matches(symbol, current.targetStep) ? current.opacity : 0,
+      reference && matches(symbol, reference.step) ? reference.fade : 0,
+    );
+    ctx.globalAlpha = signatureOpacity(display.signature, lit);
+    const x = L.left + 0.45 * sp + i * SIG_STEP * sp;
+    (symbol.accidental > 0 ? drawSharp : drawFlat)(ctx, x, L.y(symbol.step), SIG_SIZE * sp, fg(1));
+  });
+  ctx.globalAlpha = 1;
+
+  // Reference tone (tapped), in its own column on the right.
   if (reference) {
-    ctx.globalAlpha = reference.opacity;
-    drawLedgerLines(ctx, layout, layout.referenceX, reference.step, REFERENCE);
-    drawNotehead(ctx, layout, layout.referenceX, reference.step, REFERENCE, null);
+    ctx.globalAlpha = REFERENCE_OPACITY * reference.fade;
+    drawLedgerLines(ctx, L, L.referenceX, reference.step, ACCENT);
+    ctx.fillStyle = ACCENT;
+    notehead(ctx, L, L.referenceX, L.y(reference.step));
+    ctx.fill();
     ctx.globalAlpha = 1;
   }
 
-  const current = display.current;
   if (current) {
-    // Target scale note: hollow notehead.
-    ctx.globalAlpha = 0.35 * current.opacity;
-    drawLedgerLines(ctx, layout, layout.noteX, current.targetStep, INK);
-    drawNotehead(ctx, layout, layout.noteX, current.targetStep, null, INK);
-
-    // The note being played, at its exact pitch.
-    const color = tuningColor(current.cents);
-    ctx.globalAlpha = 0.6 * current.opacity;
-    drawLedgerLines(ctx, layout, layout.noteX, Math.round(current.position), color);
+    const color = tuningColor(current.inTune ? 0 : current.cents, display.tolerance);
+    const y = L.y(current.position);
     ctx.globalAlpha = current.opacity;
-    drawNotehead(ctx, layout, layout.noteX, current.position, color, null);
 
-    // Arrow that shows the direction to correct.
-    if (Math.abs(Math.round(current.cents)) > 5) {
-      const y = layout.y(current.position);
-      const dir = current.cents < 0 ? -1 : 1; // -1 = go up
-      const x = layout.noteX + sp * 1.4;
-      const tipY = y + dir * sp * 0.9;
+    // Target: a ring at the exact line or space.
+    drawLedgerLines(ctx, L, L.noteX, current.targetStep, fg(0.42));
+    ctx.strokeStyle = fg(0.45);
+    ctx.lineWidth = 1.75;
+    notehead(ctx, L, L.noteX, L.y(current.targetStep));
+    ctx.stroke();
+
+    // The played note, at its exact pitch.
+    ctx.fillStyle = color;
+    notehead(ctx, L, L.noteX, y);
+    ctx.fill();
+
+    // Chevron: the way to go, when outside the limit.
+    if (!current.inTune) {
+      const dir = current.cents < 0 ? -1 : 1; // −1: play higher, the chevron points up
+      const tipY = y + dir * sp * 0.95;
+      const a = 0.3 * sp;
       ctx.strokeStyle = color;
-      ctx.lineWidth = sp * 0.12;
+      ctx.lineWidth = Math.max(2.5, sp * 0.07);
       ctx.lineCap = 'round';
       ctx.lineJoin = 'round';
       ctx.beginPath();
-      ctx.moveTo(x, y);
-      ctx.lineTo(x, tipY);
-      ctx.moveTo(x - sp * 0.3, tipY - dir * sp * 0.3);
-      ctx.lineTo(x, tipY);
-      ctx.lineTo(x + sp * 0.3, tipY - dir * sp * 0.3);
+      ctx.moveTo(L.noteX - a, tipY - dir * a * 0.7);
+      ctx.lineTo(L.noteX, tipY);
+      ctx.lineTo(L.noteX + a, tipY - dir * a * 0.7);
       ctx.stroke();
     }
   }
   ctx.restore();
+}
+
+/** Where the key signature ends: the trace fades out fast from here to the start of the lines. */
+function sigEnd(L: StaffLayout, count: number): number {
+  return L.left + Math.max(0.6, 0.45 + (count - 1) * SIG_STEP + 0.5 * SIG_SIZE + 0.15) * L.spacing;
+}
+
+/**
+ * Equal dots. Each dot is the mean pitch of a short time slice, so vibrato and noise do not show,
+ * but a correction does. The dots move left at a fixed speed. They fade slowly with age (to 0 at 3 s),
+ * and fast over the key signature, so that no dot goes past the start of the lines.
+ */
+function beads(L: StaffLayout, display: StaffDisplay, fastFrom: number) {
+  const speed = TRACE_SPEED * L.spacing; // px per second
+  const r = Math.max(2.5, 0.085 * L.spacing);
+  const slice = (3.4 * r) / speed; // seconds per dot
+  const stop = L.left + r; // the dot edge touches the line start
+  const fastStart = Math.max(fastFrom, stop + 1);
+  // Slices are fixed in time, so a dot keeps its pitch while it moves.
+  const slices = new Map<number, { position: number; cents: number; n: number }>();
+  for (const p of display.trace) {
+    const i = Math.floor(p.time / slice);
+    const s = slices.get(i);
+    if (s) {
+      s.position += p.position;
+      s.cents += p.cents;
+      s.n++;
+    } else {
+      slices.set(i, { position: p.position, cents: p.cents, n: 1 });
+    }
+  }
+  const out: { x: number; y: number; r: number; color: string; alpha: number }[] = [];
+  for (const [i, s] of slices) {
+    const age = Math.max(0, display.now - (i + 0.5) * slice);
+    const x = L.noteX - age * speed;
+    if (x <= stop || age >= TRACE_SECONDS) continue;
+    const slow = 1 - (age / TRACE_SECONDS) ** 2;
+    const fast = Math.min(1, (x - stop) / (fastStart - stop));
+    out.push({
+      x,
+      y: L.y(s.position / s.n),
+      r,
+      color: tuningColor(s.cents / s.n, display.tolerance),
+      alpha: 0.95 * slow * fast,
+    });
+  }
+  return out;
 }
 
 function line(ctx: Ctx, x0: number, y0: number, x1: number, y1: number): void {
@@ -164,97 +292,68 @@ function line(ctx: Ctx, x0: number, y0: number, x1: number, y1: number): void {
   ctx.stroke();
 }
 
-function drawNotehead(
-  ctx: Ctx,
-  layout: StaffLayout,
-  x: number,
-  step: number,
-  fill: string | null,
-  stroke: string | null,
-): void {
-  const sp = layout.spacing;
+function notehead(ctx: Ctx, L: StaffLayout, x: number, y: number): void {
   ctx.beginPath();
-  ctx.ellipse(x, layout.y(step), sp * 0.68, sp * 0.47, (-20 * Math.PI) / 180, 0, 2 * Math.PI);
-  if (fill) {
-    ctx.fillStyle = fill;
-    ctx.fill();
-  }
-  if (stroke) {
-    ctx.strokeStyle = stroke;
-    ctx.lineWidth = sp * 0.14;
-    ctx.stroke();
-  }
+  ctx.ellipse(x, y, 0.56 * L.spacing, 0.44 * L.spacing, 0, 0, 2 * Math.PI);
 }
 
-function drawLedgerLines(ctx: Ctx, layout: StaffLayout, x: number, step: number, color: string): void {
-  const sp = layout.spacing;
+function ledgerSteps(step: number): number[] {
+  return [26, 28, 40, 42].filter((s) => (s <= 28 && s >= step) || (s >= 40 && s <= step));
+}
+
+/** Ledger lines: solid, the same as the staff lines. */
+function drawLedgerLines(ctx: Ctx, L: StaffLayout, x: number, step: number, color: string): void {
+  const half = LEDGER * L.unit;
   ctx.strokeStyle = color;
-  ctx.lineWidth = Math.max(1, sp * 0.08);
-  const steps: number[] = [];
-  for (let s = 28; s >= step; s -= 2) steps.push(s);
-  for (let s = 40; s <= step; s += 2) steps.push(s);
-  for (const s of steps) line(ctx, x - sp * 1.05, layout.y(s), x + sp * 1.05, layout.y(s));
+  ctx.lineWidth = 1.5;
+  for (const s of ledgerSteps(step)) line(ctx, x - half, L.y(s), x + half, L.y(s));
 }
 
-// The glyphs below are drawn as paths, so they look the same on every device
-// (many phones have no font with a treble clef). Units: one staff spacing.
+/** Removes the helper dots where a ledger line goes, so that the line looks solid. */
+function clearDots(ctx: Ctx, L: StaffLayout, x: number, step: number, opacity: number): void {
+  const half = LEDGER * L.unit + 3;
+  ctx.save();
+  ctx.globalCompositeOperation = 'destination-out';
+  ctx.globalAlpha = opacity;
+  for (const s of ledgerSteps(step)) ctx.fillRect(x - half, L.y(s) - 3, 2 * half, 6);
+  ctx.restore();
+}
 
-function drawClef(ctx: Ctx, x: number, y: number, sp: number): void {
+// Monoline accidentals, drawn as paths so they look the same on every device.
+// Units: the accidental size.
+
+function scaled(ctx: Ctx, x: number, y: number, k: number, color: string, draw: () => void): void {
   ctx.save();
   ctx.translate(x, y);
-  ctx.scale(sp, sp);
-  ctx.strokeStyle = INK;
-  ctx.fillStyle = INK;
+  ctx.scale(k, k);
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 0.15;
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
-  ctx.lineWidth = 0.17;
   ctx.beginPath();
-  ctx.moveTo(-0.55, 2.1); // ball
-  ctx.bezierCurveTo(-0.45, 2.75, 0.25, 2.65, 0.25, 1.9); // hook
-  ctx.lineTo(0.1, -3.2); // stem
-  ctx.bezierCurveTo(0.05, -4.0, 0.25, -4.6, 0.45, -4.65); // top loop
-  ctx.bezierCurveTo(0.75, -4.6, 0.85, -4.0, 0.6, -3.5);
-  ctx.bezierCurveTo(0.3, -3.0, -0.9, -2.2, -0.95, -0.4); // down through the staff
-  ctx.bezierCurveTo(-1.0, 0.6, -0.4, 1.1, 0.15, 1.05); // spiral around the G line
-  ctx.bezierCurveTo(0.7, 1.0, 0.95, 0.5, 0.9, 0.0);
-  ctx.bezierCurveTo(0.85, -0.6, 0.3, -0.95, -0.1, -0.85);
-  ctx.bezierCurveTo(-0.55, -0.7, -0.65, -0.05, -0.2, 0.25);
+  draw();
   ctx.stroke();
-  ctx.beginPath();
-  ctx.arc(-0.55, 2.1, 0.3, 0, 2 * Math.PI);
-  ctx.fill();
   ctx.restore();
 }
 
-function drawSharp(ctx: Ctx, x: number, y: number, sp: number): void {
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.scale(sp, sp);
-  ctx.strokeStyle = INK;
-  ctx.lineCap = 'butt';
-  ctx.lineWidth = 0.1;
-  line(ctx, -0.2, -1.1, -0.2, 1.4);
-  line(ctx, 0.2, -1.4, 0.2, 1.1);
-  ctx.lineWidth = 0.26;
-  line(ctx, -0.45, -0.25, 0.45, -0.55);
-  line(ctx, -0.45, 0.55, 0.45, 0.25);
-  ctx.restore();
+function drawSharp(ctx: Ctx, x: number, y: number, k: number, color: string): void {
+  scaled(ctx, x, y, k, color, () => {
+    ctx.moveTo(-0.22, -1.0);
+    ctx.lineTo(-0.22, 1.15);
+    ctx.moveTo(0.22, -1.15);
+    ctx.lineTo(0.22, 1.0);
+    ctx.moveTo(-0.5, -0.28);
+    ctx.lineTo(0.5, -0.5);
+    ctx.moveTo(-0.5, 0.5);
+    ctx.lineTo(0.5, 0.28);
+  });
 }
 
-function drawFlat(ctx: Ctx, x: number, y: number, sp: number): void {
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.scale(sp, sp);
-  ctx.strokeStyle = INK;
-  ctx.lineCap = 'butt';
-  ctx.lineWidth = 0.1;
-  line(ctx, -0.3, -2.1, -0.3, 0.6);
-  ctx.lineWidth = 0.16;
-  ctx.lineJoin = 'round';
-  ctx.beginPath();
-  ctx.moveTo(-0.3, 0.0);
-  ctx.bezierCurveTo(0.0, -0.5, 0.75, -0.45, 0.45, 0.05);
-  ctx.bezierCurveTo(0.3, 0.3, 0.0, 0.45, -0.3, 0.55);
-  ctx.stroke();
-  ctx.restore();
+function drawFlat(ctx: Ctx, x: number, y: number, k: number, color: string): void {
+  scaled(ctx, x, y, k, color, () => {
+    ctx.moveTo(-0.3, -1.8);
+    ctx.lineTo(-0.3, 0.55);
+    ctx.bezierCurveTo(0.1, 0.35, 0.6, 0.05, 0.45, -0.22);
+    ctx.bezierCurveTo(0.3, -0.5, -0.05, -0.35, -0.3, -0.05);
+  });
 }
