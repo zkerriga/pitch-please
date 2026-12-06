@@ -41,6 +41,9 @@ function $<T extends HTMLElement = HTMLElement>(id: string): T {
 }
 const now = () => performance.now() / 1000;
 const demo = new URLSearchParams(location.search).has('demo');
+// Screenshot tests (tests/visual/): ?test opens no microphone and plays no demo tone.
+// The test sends the pitch frames with window.pitchPleaseTest. Only in the dev server: the build has no hook.
+const testMode = import.meta.env.DEV && new URLSearchParams(location.search).has('test');
 
 // ---- Precision levels ----
 
@@ -156,6 +159,10 @@ declare global {
     /** Safari 17+: Audio Session API. */
     audioSession?: { type: string };
   }
+  interface Window {
+    /** Only with ?test in the dev server (see testMode). */
+    pitchPleaseTest?: { frame: (frame: PitchFrame) => void };
+  }
 }
 
 function ensureContext(): { context: AudioContext; tone: TonePlayer } {
@@ -206,7 +213,7 @@ async function start(): Promise<void> {
   void keepAwake();
   let stream: MediaStream | null = null;
   let error: string | null = null;
-  if (!demo) {
+  if (!demo && !testMode) {
     setAudioSession('play-and-record');
     try {
       stream = await openMicrophone();
@@ -658,5 +665,6 @@ new ResizeObserver(resize).observe($('staff-box'));
 resize();
 requestAnimationFrame(render);
 if (demo) $('start-text').textContent = text.startDemo;
+if (testMode) window.pitchPleaseTest = { frame: onFrame };
 // Show the page (index.html hides it until now). The first render runs before the next paint.
 document.documentElement.classList.add('ready');
