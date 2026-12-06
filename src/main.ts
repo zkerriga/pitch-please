@@ -7,11 +7,8 @@ import {
   drawStaff,
   tuningColor,
   columnWidth,
-  TRACE_SECONDS,
   TAP_LOWEST_STEP,
   TAP_HIGHEST_STEP,
-  SIG_IDLE,
-  SIG_FAINT,
   keyPulseFade,
   referenceFade,
   noteFade,
@@ -28,6 +25,18 @@ import {
   type ToneVoice,
 } from './audio';
 import { TONE_MIN_SECONDS } from './tone-synth';
+import { text, applyTexts } from './text';
+import { iconHtml, applyIcons, type IconName } from './icons';
+import {
+  applyTokens,
+  TRACE_SECONDS,
+  SIG_IDLE,
+  SIG_FAINT,
+  SIG_DOWN_SECONDS,
+  SIG_UP_SECONDS,
+  KEYS_IDLE_SECONDS,
+  KEYS_FADE_SECONDS,
+} from './tokens';
 
 // TODO: put the link of the Tally feedback form here (see docs/specification.md).
 const FEEDBACK_URL = 'https://tally.so/r/TODO';
@@ -40,19 +49,25 @@ function $<T extends HTMLElement = HTMLElement>(id: string): T {
 }
 const now = () => performance.now() / 1000;
 const demo = new URLSearchParams(location.search).has('demo');
+// Screenshot tests (tests/visual/): ?test opens no microphone and plays no demo tone.
+// The test sends the pitch frames with window.pitchPleaseTest. Only in the dev server: the build has no hook.
+const testMode = import.meta.env.DEV && new URLSearchParams(location.search).has('test');
 
 // ---- Precision levels ----
 
 type LevelId = 'max' | 'good' | 'ok';
+
+/** Precision: a target. The bigger the center, the easier the level. */
+const LEVEL_ICONS: Record<LevelId, IconName> = { max: 'levelMax', good: 'levelGood', ok: 'levelOk' };
+const levelIcon = (id: LevelId) => iconHtml(LEVEL_ICONS[id]);
 interface Level {
   id: LevelId;
-  name: string;
   cents: number;
 }
 const LEVELS: readonly Level[] = [
-  { id: 'max', name: 'Max', cents: 5 },
-  { id: 'good', name: 'Good', cents: 10 },
-  { id: 'ok', name: 'Ok', cents: 20 },
+  { id: 'max', cents: 5 },
+  { id: 'good', cents: 10 },
+  { id: 'ok', cents: 20 },
 ];
 const DEFAULT_LEVEL = LEVELS[1];
 
@@ -81,7 +96,7 @@ const saved: SavedSettings = (() => {
 })();
 
 const settings: Settings = {
-  key: KEYS.find((k) => k.name === saved.key) ?? DEFAULT_KEY,
+  key: KEYS.find((k) => k.id === saved.key) ?? DEFAULT_KEY,
   filter: typeof saved.filter === 'number' ? saved.filter : 0.5,
   level: LEVELS.find((l) => l.id === saved.level) ?? DEFAULT_LEVEL,
 };
@@ -89,7 +104,7 @@ const settings: Settings = {
 function saveSettings(): void {
   try {
     const value: SavedSettings = {
-      key: settings.key.name,
+      key: settings.key.id,
       filter: settings.filter,
       level: settings.level.id,
     };
@@ -131,7 +146,7 @@ function onFrame(frame: PitchFrame): void {
     const reading = settings.key.reading(frame.frequency);
     if (reading) steady.push(
         t,
-        { name: reading.target.fullName, target: reading.target.frequency, cents: reading.cents, frequency: frame.frequency },
+        { note: reading.target, cents: reading.cents, frequency: frame.frequency },
         settings.level.cents,
       );
     trace.push({ time: t, frequency: frame.frequency });
@@ -155,6 +170,10 @@ declare global {
   interface Navigator {
     /** Safari 17+: Audio Session API. */
     audioSession?: { type: string };
+  }
+  interface Window {
+    /** Only with ?test in the dev server (see testMode). */
+    pitchPleaseTest?: { frame: (frame: PitchFrame) => void };
   }
 }
 
@@ -187,19 +206,17 @@ function micErrorText(error: unknown): string {
   switch (name) {
     case 'NotAllowedError':
     case 'SecurityError':
-      return 'The microphone is blocked. Allow it in the site settings, then reload the page.';
+      return text.micBlocked;
     case 'NotFoundError':
     case 'OverconstrainedError':
-      return 'No microphone found. Connect a microphone, then reload the page.';
+      return text.micNotFound;
     case 'NotReadableError':
     case 'AbortError':
-      return 'Another app uses the microphone. Close that app, then reload the page.';
+      return text.micBusy;
     default:
       return error instanceof Error && error.message ? error.message : String(error);
   }
 }
-
-const STOPPED_TEXT = 'Listening stopped. Tap here to listen again.';
 
 async function start(): Promise<void> {
   const button = $<HTMLButtonElement>('start-button');
@@ -208,7 +225,7 @@ async function start(): Promise<void> {
   void keepAwake();
   let stream: MediaStream | null = null;
   let error: string | null = null;
-  if (!demo) {
+  if (!demo && !testMode) {
     setAudioSession('play-and-record');
     try {
       stream = await openMicrophone();
@@ -229,11 +246,11 @@ async function start(): Promise<void> {
       listener.attach(startDemo(context, () => settings.key));
     } else if (stream) {
       micTrack = stream.getAudioTracks()[0] ?? null;
-      micTrack?.addEventListener('ended', () => showError(STOPPED_TEXT, true));
+      micTrack?.addEventListener('ended', () => showError(text.micStopped, true));
       listener.attach(context.createMediaStreamSource(stream));
     }
   } catch (e) {
-    error ??= `Audio does not work in this browser: ${e instanceof Error ? e.message : String(e)}`;
+    error ??= text.audioFailed(e instanceof Error ? e.message : String(e));
   }
   showError(error);
   if (!error) {
@@ -280,20 +297,8 @@ document.addEventListener('visibilitychange', () => {
   }
   void keepAwake();
   if (context && context.state !== 'running') context.resume().catch(() => {});
-  if (micTrack && micTrack.readyState === 'ended') showError(STOPPED_TEXT, true);
+  if (micTrack && micTrack.readyState === 'ended') showError(text.micStopped, true);
 });
-
-// ---- Icons ----
-
-const CHEVRON =
-  '<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M3 5.5 7 9.5 11 5.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-
-/** Precision: a target. The bigger the center, the easier the level. */
-function levelIcon(id: LevelId): string {
-  const ring = (r: number) => `<circle cx="12" cy="12" r="${r}" fill="none" stroke="currentColor" stroke-width="1.8"/>`;
-  const dot = { ok: 4.2, good: 2.6, max: 1.3 }[id];
-  return `<svg viewBox="0 0 24 24" aria-hidden="true">${ring(10)}${ring(6.2)}<circle cx="12" cy="12" r="${dot}" fill="currentColor"/></svg>`;
-}
 
 // ---- Popups: the "more" keys, the precision menu, and the info card ----
 
@@ -338,8 +343,6 @@ document.addEventListener(
 // After KEYS_IDLE_SECONDS without them, the user has decided: the row fades out slowly.
 // A tap on the chevron opens or closes it at once.
 
-const KEYS_IDLE_SECONDS = 10;
-const KEYS_FADE_SECONDS = 1;
 let keysTimer: number | undefined;
 
 function setKeysOpen(open: boolean): void {
@@ -366,12 +369,16 @@ function keepKeysOpen(): void {
 
 // ---- Controls ----
 
+function keyName(key: MajorKey): string {
+  return text.noteName(key.tonic.letter, key.tonic.accidental);
+}
+
 function keyButton(key: MajorKey): HTMLButtonElement {
   const button = document.createElement('button');
   button.type = 'button';
-  button.textContent = key.name;
-  button.dataset.key = key.name;
-  button.setAttribute('aria-label', `${key.name} major`);
+  button.textContent = keyName(key);
+  button.dataset.key = key.id;
+  button.setAttribute('aria-label', text.keyLabel(keyName(key)));
   button.addEventListener('click', () => {
     settings.key = key;
     keyChosenAt = now();
@@ -391,7 +398,7 @@ function buildControls(): void {
   for (const key of MAIN_KEYS) keys.insertBefore(keyButton(key), moreKeys);
   moreButton.type = 'button';
   moreButton.className = 'more';
-  moreButton.setAttribute('aria-label', 'More keys');
+  moreButton.setAttribute('aria-label', text.moreKeysLabel);
   keys.insertBefore(moreButton, moreKeys);
   for (const key of MORE_KEYS) moreKeys.append(keyButton(key));
   moreButton.setAttribute('aria-expanded', 'false');
@@ -418,7 +425,7 @@ function buildControls(): void {
     item.type = 'button';
     item.className = 'level';
     item.dataset.level = l.id;
-    item.innerHTML = `<span class="icon">${levelIcon(l.id)}</span><span class="tip">${l.name}<small>±${l.cents}¢</small></span>`;
+    item.innerHTML = `<span class="icon">${levelIcon(l.id)}</span><span class="tip">${text.levels[l.id]}<small>${text.tolerance(l.cents)}</small></span>`;
     item.addEventListener('click', () => {
       settings.level = l;
       saveSettings();
@@ -434,7 +441,7 @@ function buildControls(): void {
   $<HTMLAnchorElement>('feedback-link').href = FEEDBACK_URL;
   $<HTMLAnchorElement>('source-link').href = SOURCE_URL;
   // 0.1.0 shows as v0.1. A patch release shows all 3 numbers.
-  $('version').textContent = `v${version.replace(/\.0$/, '')}`;
+  $('version').textContent = text.version(version.replace(/\.0$/, ''));
 
   $('start-button').addEventListener('click', () => void start());
   $('error').addEventListener('click', () => {
@@ -444,16 +451,16 @@ function buildControls(): void {
 
 function updateKeyButtons(): void {
   for (const button of document.querySelectorAll<HTMLElement>('[data-key]')) {
-    button.setAttribute('aria-pressed', String(button.dataset.key === settings.key.name));
+    button.setAttribute('aria-pressed', String(button.dataset.key === settings.key.id));
   }
   const inMore = MORE_KEYS.includes(settings.key);
-  moreButton.innerHTML = (inMore ? settings.key.name : '') + CHEVRON;
+  moreButton.innerHTML = (inMore ? keyName(settings.key) : '') + iconHtml('chevron');
   moreButton.setAttribute('aria-pressed', String(inMore));
 }
 
 function updateLevel(): void {
   $('precision-button').innerHTML = levelIcon(settings.level.id);
-  $('precision-button').setAttribute('aria-label', `Precision: ${settings.level.name}, ±${settings.level.cents} cents`);
+  $('precision-button').setAttribute('aria-label', text.precisionButtonLabel(text.levels[settings.level.id], settings.level.cents));
   for (const item of $('precision-menu').children) {
     item.setAttribute('aria-pressed', String((item as HTMLElement).dataset.level === settings.level.id));
   }
@@ -519,8 +526,6 @@ window.addEventListener('blur', () => releaseTone());
 let readoutText: string | null = null;
 
 // The base opacity of the key signature: down quickly when Playing starts, up slowly when Idle comes back.
-const SIG_DOWN_SECONDS = 0.3;
-const SIG_UP_SECONDS = 1;
 let signatureBase = SIG_IDLE;
 let lastRender = now();
 let shownState = '';
@@ -619,19 +624,19 @@ function render(): void {
 function updateReadout(shown: Shown | null, opacity: number, tolerance: number): void {
   const hasError = !$('error').hidden;
   const show = shown && !hasError ? shown : null;
-  const text = show ? `${show.name}|${show.cents}|${show.frequency.toFixed(1)}|${show.inTune}` : hasError ? 'error' : 'idle';
-  if (text !== readoutText) {
-    readoutText = text;
+  const shownKey = show ? `${show.note.id}|${show.cents}|${show.frequency.toFixed(1)}|${show.inTune}` : hasError ? 'error' : 'idle';
+  if (shownKey !== readoutText) {
+    readoutText = shownKey;
     $('reading').hidden = !show;
     if (show) {
       const { cents, inTune } = show;
       const status = $('status');
-      status.textContent = inTune ? 'in tune' : cents < 0 ? 'too low' : 'too high';
+      status.textContent = inTune ? text.inTune : cents < 0 ? text.tooLow : text.tooHigh;
       status.style.color = tuningColor(inTune ? 0 : cents, tolerance);
-      $('note').textContent = show.name;
-      $('cents').textContent = `${cents >= 0 ? '+' : '−'}${Math.abs(cents)}¢`;
-      $('hz-target').textContent = `${show.target.toFixed(1)} Hz`;
-      $('hz-played').textContent = `${show.frequency.toFixed(1)} Hz`;
+      $('note').textContent = text.noteName(show.note.letter, show.note.accidental, show.note.octave);
+      $('cents').textContent = text.cents(cents);
+      $('hz-target').textContent = text.hertz(show.note.frequency);
+      $('hz-played').textContent = text.hertz(show.frequency);
     }
   }
   if (show) $('reading').style.opacity = String(opacity);
@@ -650,10 +655,14 @@ function updateLevelLine(): void {
 
 // ---- Boot ----
 
+applyTokens();
+applyTexts();
+applyIcons();
 buildControls();
 new ResizeObserver(resize).observe($('staff-box'));
 resize();
 requestAnimationFrame(render);
-if (demo) $('start-text').textContent = 'Demo mode: a built-in tone plays the scale instead of the microphone.';
+if (demo) $('start-text').textContent = text.startDemo;
+if (testMode) window.pitchPleaseTest = { frame: onFrame };
 // Show the page (index.html hides it until now). The first render runs before the next paint.
 document.documentElement.classList.add('ready');

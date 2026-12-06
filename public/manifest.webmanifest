@@ -1,7 +1,6 @@
 {
   "name": "Pitch, Please!",
   "short_name": "Pitch, Please!",
-  "description": "Play the violin and see if each note is in tune.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

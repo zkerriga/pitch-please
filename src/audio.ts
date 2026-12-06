@@ -5,6 +5,7 @@ import type { ToneMessage } from './tone-synth';
 import type { CaptureOptions } from './capture-worklet';
 import { YinPitchDetector } from './yin';
 import { frequencyToMidi, midiToFrequency, type MajorKey } from './music';
+import { text } from './text';
 
 export interface PitchFrame {
   /** Detected pitch in Hz, or null for silence or noise. */
@@ -27,10 +28,10 @@ const MIC_CONSTRAINTS: MediaTrackConstraints & { voiceIsolation?: boolean } = {
 /** Opens the microphone without voice processing. */
 export async function openMicrophone(): Promise<MediaStream> {
   if (!window.isSecureContext) {
-    throw new Error('The microphone needs a secure page. Open the app over HTTPS or on localhost.');
+    throw new Error(text.micInsecure);
   }
   if (!navigator.mediaDevices?.getUserMedia) {
-    throw new Error('This browser cannot use the microphone.');
+    throw new Error(text.micUnsupported);
   }
   const stream = await navigator.mediaDevices.getUserMedia({ audio: MIC_CONSTRAINTS, video: false });
   const [track] = stream.getAudioTracks();

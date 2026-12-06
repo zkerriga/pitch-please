@@ -1,14 +1,9 @@
-/* The look is in docs/styles.html. Dark theme only. */
+/* The look is in docs/styles.html. Dark theme only.
+   The colors, timings, and opacities come from src/tokens.ts as variables (--bg, --accent, --controls-fade, ...):
+   main.ts sets them on <html> before the page shows. */
 
 :root {
   color-scheme: dark;
-  --bg: #1c1c1e;
-  --fg: #f2f2f2;
-  --muted: #9a9a9a;
-  --panel: #3a3a3c;
-  --sheet: #2c2c2e;
-  --accent: #0a84ff;
-  --error: #ff453a;
   font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   -webkit-text-size-adjust: 100%;
 }
@@ -108,7 +103,7 @@ button {
 .keys button[aria-pressed='true'],
 .more-keys button[aria-pressed='true'] {
   background: var(--accent);
-  color: #fff;
+  color: var(--on-accent);
 }
 
 .keys .more {
@@ -116,7 +111,7 @@ button {
 }
 
 .keys .more[aria-pressed='true'] {
-  color: #fff;
+  color: var(--on-accent);
 }
 
 .keys svg {
@@ -149,7 +144,7 @@ button {
   padding-top: 0;
   border-radius: 0 0 10px 10px;
   box-shadow: 0 12px 20px -8px rgba(0, 0, 0, 0.6);
-  transition: opacity 1s ease-in;
+  transition: opacity var(--keys-fade) ease-in;
 }
 
 /* After 10 s without key taps or reference tones, the row fades out slowly (KEYS_FADE_SECONDS). */
@@ -179,7 +174,7 @@ button {
   font-size: 13px;
   color: var(--muted);
   cursor: pointer;
-  transition: opacity 1s;
+  transition: opacity var(--controls-fade);
 }
 
 .filter input {
@@ -197,7 +192,7 @@ button {
   height: var(--track);
   border-radius: calc(var(--track) / 2);
   background:
-    linear-gradient(#6e6e73, #6e6e73) 0 / var(--line) 100% no-repeat,
+    linear-gradient(var(--level-line), var(--level-line)) 0 / var(--line) 100% no-repeat,
     var(--panel);
 }
 
@@ -216,7 +211,7 @@ button {
   height: var(--track);
   border-radius: calc(var(--track) / 2);
   background:
-    linear-gradient(#6e6e73, #6e6e73) 0 / var(--line) 100% no-repeat,
+    linear-gradient(var(--level-line), var(--level-line)) 0 / var(--line) 100% no-repeat,
     var(--panel);
 }
 
@@ -340,15 +335,15 @@ button {
 }
 
 .eyes.look {
-  animation: eyes-show 4.4s ease-in-out both;
+  animation: eyes-show var(--eyes) ease-in-out both;
 }
 
 .eyes.look .pupil {
-  animation: eyes-look 4.4s ease-in-out both;
+  animation: eyes-look var(--eyes) ease-in-out both;
 }
 
 .eyes.look .eye {
-  animation: eyes-blink 4.4s linear both;
+  animation: eyes-blink var(--eyes) linear both;
 }
 
 @keyframes eyes-show {
@@ -447,23 +442,23 @@ button {
 .corner[aria-expanded='true'],
 .level[aria-pressed='true'] .icon {
   background: var(--accent);
-  color: #fff;
+  color: var(--on-accent);
 }
 
 /* States (docs/design.md): the controls are faint while Playing, and clear in Idle and while Adjusting.
-   All of them change together. Clear at once on an interaction, slow (1 s) for all other changes. */
+   All of them change together. Clear at once on an interaction, slow for all other changes. */
 .keys,
 .filter,
 .corner {
-  transition: opacity 1s;
+  transition: opacity var(--controls-fade);
 }
 
 .playing:not(.adjusting) :is(.keys, .filter, .corner) {
-  opacity: 0.25;
+  opacity: var(--controls-faint);
 }
 
 .adjusting :is(.keys, .filter, .corner) {
-  transition-duration: 0.15s;
+  transition-duration: var(--controls-wake);
 }
 
 .menu {
@@ -606,7 +601,7 @@ button {
   padding: 12px 24px;
   border-radius: 12px;
   background: var(--accent);
-  color: #fff;
+  color: var(--on-accent);
   text-align: center;
   font-size: 20px;
   font-weight: 600;

@@ -1,8 +1,26 @@
 // Draws the treble staff, the played note, the trace, and the reference note on a 2D canvas.
 // The look is in docs/styles.html. The rules that a picture does not show are in docs/design.md.
 import type { MajorKey } from './music';
+import sharpSvg from './assets/glyphs/sharp.svg?raw';
+import flatSvg from './assets/glyphs/flat.svg?raw';
 
-export const TRACE_SECONDS = 3;
+import {
+  colors,
+  fg,
+  TUNING_COLOR,
+  HELPER_LINE_OPACITY,
+  STAFF_LINE_OPACITY,
+  TARGET_RING_OPACITY,
+  SIG_LIT,
+  REFERENCE_OPACITY,
+  TRACE_OPACITY,
+  FADE_SECONDS,
+  NOTE_HOLD_SECONDS,
+  KEY_PULSE_SECONDS,
+  TRACE_SECONDS,
+  TRACE_SPEED,
+} from './tokens';
+
 export const LOWEST_STEP = 23; // E3: the lowest step that the staff shows
 export const HIGHEST_STEP = 46; // G6: the highest step that the staff shows
 export const TAP_LOWEST_STEP = 25; // G3: the lowest reference tone
@@ -22,24 +40,6 @@ const UNITS = EDGE + 0.7 + 3 * 0.85 + 0.45 + 2.2 + LEDGER + REF_GAP + LEDGER + E
 
 const SIG_STEP = 0.4; // distance between key-signature accidentals, in line spaces
 const SIG_SIZE = 0.48; // accidental size, in line spaces
-/** Key signature: the base opacity in Idle. */
-export const SIG_IDLE = 0.6;
-/** Key signature: the base opacity while Playing. */
-export const SIG_FAINT = 0.14;
-/** Key signature: an accidental that a note matches (the played note, a reference tone, or a new key). */
-export const SIG_LIT = 0.8;
-/** Everything that ends fades out in this time: the note (with its readout and accidental) and the reference tone. */
-export const FADE_SECONDS = 0.5;
-/** After the sound stops, the note stays full this long, so a short gap (a bow change) does not show. */
-export const NOTE_HOLD_SECONDS = 0.1;
-/** A new key lights the key signature for 2 s. The last FADE_SECONDS fade out. */
-export const KEY_PULSE_SECONDS = 2;
-const REFERENCE_OPACITY = 0.9;
-const TRACE_SPEED = 1.5; // line spaces per second
-
-const FG = 'rgba(242, 242, 242, ';
-const fg = (alpha: number) => `${FG}${alpha})`;
-const ACCENT = '#0a84ff';
 
 export interface StaffDisplay {
   key: MajorKey;
@@ -121,16 +121,14 @@ export class StaffLayout {
   }
 }
 
-/**
- * Green inside the limit. Outside the limit, from yellow to red, so a miss never looks green.
- * Red at 35 cents past the limit. The cents are rounded, as in the readout.
- */
+/** The note color: see TUNING_COLOR. The cents are rounded, as in the readout. */
 export function tuningColor(cents: number, tolerance: number, alpha = 1): string {
+  const c = TUNING_COLOR;
   const off = Math.abs(Math.round(cents)) - tolerance;
-  const t = off <= 0 ? 0 : Math.min(0.5 + (0.5 * off) / 35, 1);
-  const h = 0.33 * (1 - t);
-  const s = 0.9;
-  const v = 0.72 + 0.15 * t;
+  const t = off <= 0 ? 0 : Math.min(0.5 + (0.5 * off) / c.redCents, 1);
+  const h = c.hueInTune + (c.hueRed - c.hueInTune) * t;
+  const s = c.saturation;
+  const v = c.valueInTune + (c.valueRed - c.valueInTune) * t;
   const f = (n: number) => {
     const k = (n + h * 6) % 6;
     return Math.round(255 * (v - v * s * Math.max(0, Math.min(k, 4 - k, 1))));
@@ -150,7 +148,7 @@ export function drawStaff(ctx: Ctx, layout: StaffLayout, display: StaffDisplay):
   ctx.clearRect(0, 0, L.width, L.height);
 
   // Helper lines at the ledger-line positions: dotted.
-  ctx.strokeStyle = fg(0.25);
+  ctx.strokeStyle = fg(HELPER_LINE_OPACITY);
   ctx.lineWidth = 2;
   ctx.lineCap = 'round';
   ctx.setLineDash([0, 9]);
@@ -161,7 +159,7 @@ export function drawStaff(ctx: Ctx, layout: StaffLayout, display: StaffDisplay):
   if (display.current) clearDots(ctx, L, L.noteX, display.current.targetStep, display.current.opacity);
 
   // Staff lines: hairlines.
-  ctx.strokeStyle = fg(0.42);
+  ctx.strokeStyle = fg(STAFF_LINE_OPACITY);
   ctx.lineWidth = 1.5;
   for (let s = 30; s <= 38; s += 2) line(ctx, L.left, L.y(s), L.right, L.y(s));
 
@@ -188,15 +186,15 @@ export function drawStaff(ctx: Ctx, layout: StaffLayout, display: StaffDisplay):
     );
     ctx.globalAlpha = signatureOpacity(display.signature, lit);
     const x = L.left + 0.45 * sp + i * SIG_STEP * sp;
-    (symbol.accidental > 0 ? drawSharp : drawFlat)(ctx, x, L.y(symbol.step), SIG_SIZE * sp, fg(1));
+    drawGlyph(ctx, symbol.accidental > 0 ? 'sharp' : 'flat', x, L.y(symbol.step), SIG_SIZE * sp, fg(1));
   });
   ctx.globalAlpha = 1;
 
   // Reference tone (tapped), in its own column on the right.
   if (reference) {
     ctx.globalAlpha = REFERENCE_OPACITY * reference.fade;
-    drawLedgerLines(ctx, L, L.referenceX, reference.step, ACCENT);
-    ctx.fillStyle = ACCENT;
+    drawLedgerLines(ctx, L, L.referenceX, reference.step, colors.accent);
+    ctx.fillStyle = colors.accent;
     notehead(ctx, L, L.referenceX, L.y(reference.step));
     ctx.fill();
     ctx.globalAlpha = 1;
@@ -208,8 +206,8 @@ export function drawStaff(ctx: Ctx, layout: StaffLayout, display: StaffDisplay):
     ctx.globalAlpha = current.opacity;
 
     // Target: a ring at the exact line or space.
-    drawLedgerLines(ctx, L, L.noteX, current.targetStep, fg(0.42));
-    ctx.strokeStyle = fg(0.45);
+    drawLedgerLines(ctx, L, L.noteX, current.targetStep, fg(STAFF_LINE_OPACITY));
+    ctx.strokeStyle = fg(TARGET_RING_OPACITY);
     ctx.lineWidth = 1.75;
     notehead(ctx, L, L.noteX, L.y(current.targetStep));
     ctx.stroke();
@@ -279,7 +277,7 @@ function beads(L: StaffLayout, display: StaffDisplay, fastFrom: number) {
       y: L.y(s.position / s.n),
       r,
       color: tuningColor(s.cents / s.n, display.tolerance),
-      alpha: 0.95 * slow * fast,
+      alpha: TRACE_OPACITY * slow * fast,
     });
   }
   return out;
@@ -319,41 +317,48 @@ function clearDots(ctx: Ctx, L: StaffLayout, x: number, step: number, opacity: n
   ctx.restore();
 }
 
-// Monoline accidentals, drawn as paths so they look the same on every device.
-// Units: the accidental size.
+// Monoline accidentals: the SVG files in src/assets/glyphs/. Paths, so they look the same on every device.
+// Units: the accidental size (SIG_SIZE line spaces). (0, 0) is the center of its line or space.
 
-function scaled(ctx: Ctx, x: number, y: number, k: number, color: string, draw: () => void): void {
+interface Glyph {
+  path: Path2D;
+  /** In the units of the glyph. */
+  lineWidth: number;
+}
+
+/** Reads the path and its stroke width from a glyph file. The file has one <path>. */
+export function parseGlyph(svg: string): { d: string; lineWidth: number } {
+  const d = /\sd="([^"]+)"/.exec(svg)?.[1];
+  const width = /\sstroke-width="([^"]+)"/.exec(svg)?.[1];
+  if (!d || !width) throw new Error('A glyph needs a path with d and stroke-width');
+  return { d, lineWidth: Number(width) };
+}
+
+// Made on the first draw: Path2D is only in the browser.
+let glyphs: { sharp: Glyph; flat: Glyph } | null = null;
+
+function glyph(name: 'sharp' | 'flat'): Glyph {
+  glyphs ??= {
+    sharp: makeGlyph(sharpSvg),
+    flat: makeGlyph(flatSvg),
+  };
+  return glyphs[name];
+}
+
+function makeGlyph(svg: string): Glyph {
+  const { d, lineWidth } = parseGlyph(svg);
+  return { path: new Path2D(d), lineWidth };
+}
+
+function drawGlyph(ctx: Ctx, name: 'sharp' | 'flat', x: number, y: number, k: number, color: string): void {
+  const g = glyph(name);
   ctx.save();
   ctx.translate(x, y);
   ctx.scale(k, k);
   ctx.strokeStyle = color;
-  ctx.lineWidth = 0.15;
+  ctx.lineWidth = g.lineWidth;
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
-  ctx.beginPath();
-  draw();
-  ctx.stroke();
+  ctx.stroke(g.path);
   ctx.restore();
-}
-
-function drawSharp(ctx: Ctx, x: number, y: number, k: number, color: string): void {
-  scaled(ctx, x, y, k, color, () => {
-    ctx.moveTo(-0.22, -1.0);
-    ctx.lineTo(-0.22, 1.15);
-    ctx.moveTo(0.22, -1.15);
-    ctx.lineTo(0.22, 1.0);
-    ctx.moveTo(-0.5, -0.28);
-    ctx.lineTo(0.5, -0.5);
-    ctx.moveTo(-0.5, 0.5);
-    ctx.lineTo(0.5, 0.28);
-  });
-}
-
-function drawFlat(ctx: Ctx, x: number, y: number, k: number, color: string): void {
-  scaled(ctx, x, y, k, color, () => {
-    ctx.moveTo(-0.3, -1.8);
-    ctx.lineTo(-0.3, 0.55);
-    ctx.bezierCurveTo(0.1, 0.35, 0.6, 0.05, 0.45, -0.22);
-    ctx.bezierCurveTo(0.3, -0.5, -0.05, -0.35, -0.3, -0.05);
-  });
 }

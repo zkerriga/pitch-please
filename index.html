@@ -3,9 +3,9 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="description" content="Play the violin and see if each note is in tune." />
+    <meta name="description" content="%text.tagline%" />
     <meta name="color-scheme" content="dark" />
-    <meta name="theme-color" content="#1c1c1e" />
+    <meta name="theme-color" content="%color.bg%" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="Pitch, Please!" />
@@ -15,10 +15,13 @@
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <!-- Before the boot, show only the background: in dev, the styles come from the script,
-         and the controls get their keys and values from the script. main.ts adds .ready. -->
+         the controls get their keys and values from the script, and the texts come from src/text/,
+         and the icons (svg data-icon) from src/assets/icons/.
+         The colors here come from src/tokens.ts at build time (see vite.config.ts).
+         main.ts adds .ready. -->
     <style>
       html {
-        background: #1c1c1e;
+        background: %color.bg%;
       }
       html:not(.ready) body {
         visibility: hidden;
@@ -29,21 +32,21 @@
   <body>
     <div class="column" id="column">
       <header class="controls">
-        <div class="keys" id="keys" role="group" aria-label="Major key">
+        <div class="keys" id="keys" role="group" data-text-aria-label="keysLabel">
           <!-- The second row: it opens over the Noise filter row, so the staff does not change size. -->
-          <div class="more-keys" id="more-keys" role="group" aria-label="More keys" hidden></div>
+          <div class="more-keys" id="more-keys" role="group" data-text-aria-label="moreKeysLabel" hidden></div>
         </div>
         <div class="row">
           <!-- One control: the gray line is the live sound level, the blue thumb is the filter. -->
           <label class="filter" id="filter-row">
-            <span>Noise filter</span>
+            <span data-text="filter"></span>
             <input type="range" id="filter" min="0" max="1" step="0.01" />
           </label>
         </div>
       </header>
 
       <main class="staff-box" id="staff-box">
-        <canvas id="staff" aria-label="Music staff. Tap a line or a space to hear its note"></canvas>
+        <canvas id="staff" data-text-aria-label="staffLabel"></canvas>
       </main>
 
       <section class="readout" id="readout" aria-live="polite">
@@ -55,74 +58,42 @@
         </div>
         <!-- In Idle, gray eyes look around now and then: the app waits for a note. -->
         <div class="eyes" id="eyes" hidden>
-          <svg viewBox="0 0 64 32" aria-hidden="true">
-            <g class="eye"><ellipse class="ball" cx="21" cy="16" rx="9.5" ry="13" /><circle class="pupil" cx="21" cy="19" r="4.6" /></g>
-            <g class="eye"><ellipse class="ball" cx="43" cy="16" rx="9.5" ry="13" /><circle class="pupil" cx="43" cy="19" r="4.6" /></g>
-          </svg>
+          <svg data-icon="eyes" aria-hidden="true"></svg>
         </div>
         <p class="error" id="error" hidden></p>
 
-        <button type="button" class="corner left" id="precision-button" aria-label="Precision" aria-expanded="false"></button>
-        <div class="menu" id="precision-menu" role="group" aria-label="Precision" hidden></div>
-        <button type="button" class="corner right" id="info-button" aria-label="About" aria-expanded="false">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <circle cx="12" cy="6.5" r="1.6" fill="currentColor" />
-            <path d="M12 11v8" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" />
-          </svg>
+        <button type="button" class="corner left" id="precision-button" data-text-aria-label="precisionLabel" aria-expanded="false"></button>
+        <div class="menu" id="precision-menu" role="group" data-text-aria-label="precisionLabel" hidden></div>
+        <button type="button" class="corner right" id="info-button" data-text-aria-label="infoLabel" aria-expanded="false">
+          <svg data-icon="info" aria-hidden="true"></svg>
         </button>
       </section>
 
       <div class="info" id="info" hidden>
         <h2>Pitch, Please!</h2>
-        <p>Play the violin and see if each note is in tune.</p>
+        <p data-text="tagline"></p>
         <ul>
-          <li>Tap a line or a space to hear its note.</li>
-          <li>The sound stays on this device. Nothing is recorded or sent.</li>
+          <li data-text="infoTap"></li>
+          <li data-text="infoPrivacy"></li>
         </ul>
         <a class="link" id="feedback-link" target="_blank" rel="noopener">
-          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
-            <path
-              d="M5 5h14a1.5 1.5 0 0 1 1.5 1.5v9A1.5 1.5 0 0 1 19 17h-8l-4.5 3.5V17H5a1.5 1.5 0 0 1-1.5-1.5v-9A1.5 1.5 0 0 1 5 5z"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.8"
-              stroke-linejoin="round"
-            />
-          </svg>
-          Send feedback
+          <svg data-icon="feedback" width="20" height="20" aria-hidden="true"></svg>
+          <span data-text="feedback"></span>
         </a>
         <a class="link" id="source-link" target="_blank" rel="noopener">
-          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
-            <path
-              d="M8 7 3 12l5 5M16 7l5 5-5 5"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-            />
-          </svg>
-          Source code<small id="version"></small>
+          <svg data-icon="source" width="20" height="20" aria-hidden="true"></svg>
+          <span data-text="source"></span><small id="version"></small>
         </a>
       </div>
     </div>
 
     <div class="overlay" id="start">
       <div class="card">
-        <p class="lead" id="start-text">Play the violin and see if each note is in tune.</p>
-        <button type="button" class="go" id="start-button">Start</button>
+        <p class="lead" id="start-text" data-text="tagline"></p>
+        <button type="button" class="go" id="start-button" data-text="startButton"></button>
         <p class="privacy">
-          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-            <rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.8" />
-            <path
-              d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.8"
-              stroke-linecap="round"
-            />
-          </svg>
-          <span>The microphone is used only inside this page. Nothing is recorded or sent anywhere.</span>
+          <svg data-icon="microphone" width="18" height="18" aria-hidden="true"></svg>
+          <span data-text="startPrivacy"></span>
         </p>
       </div>
     </div>

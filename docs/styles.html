@@ -858,7 +858,7 @@
         {
           title: 'Microphone blocked',
           text: 'The readout tells what to do, in red. The other errors (no microphone, microphone busy, listening stopped) use the same pattern. The reference tones still work.',
-          error: 'The microphone is blocked. Allow it in the site settings, then reload the page.',
+          error: 'The microphone is blocked. Allow it in the site settings, then reload the page',
         },
         {
           title: 'Laptop: full screen',
@@ -1239,18 +1239,18 @@
         }
         const info = `<div class="info">
           <h2>Pitch, Please!</h2>
-          <p>Play the violin and see if each note is in tune.</p>
+          <p>Play a violin and see whether you are in tune</p>
           <ul>
-            <li>Tap a line or a space to hear its note.</li>
-            <li>The sound stays on this device. Nothing is recorded or sent.</li>
+            <li>Tap a line or a space to hear its note</li>
+            <li>The sound stays on this device. Nothing is recorded or sent</li>
           </ul>
           <div class="link">${FEEDBACK_ICON}Send feedback</div>
           <div class="link">${CODE_ICON}Source code<small>v0.1</small></div>
         </div>`;
         const start = `<div class="overlay"><div class="card">
-          <p class="lead">Play the violin and see if each note is in tune.</p>
+          <p class="lead">Play a violin and see whether you are in tune</p>
           <span class="go">Start</span>
-          <p class="privacy">${MIC_ICON}<span>The microphone is used only inside this page. Nothing is recorded or sent anywhere.</span></p>
+          <p class="privacy">${MIC_ICON}<span>The microphone is used only inside this page. Nothing is recorded or sent anywhere</span></p>
         </div></div>`;
 
         const sounding = d.current?.sounding || (d.reference && !situation.trace);
